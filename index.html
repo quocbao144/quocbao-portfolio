@@ -1,0 +1,3171 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Nguyễn Quốc Bảo — Video Editor &amp; Video Grapher</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter, Caveat, Patrick Hand, JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Patrick+Hand&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            chalk: ['Patrick Hand', 'Caveat', 'cursive'],
+            hand: ['Caveat', 'Patrick Hand', 'cursive'],
+            mono: ['JetBrains Mono', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* ==========================================================================
+       DESIGN TOKENS: DARK (CLASSIC GREEN CHALKBOARD) & LIGHT (BRIGHT STUDIO)
+       ========================================================================== */
+    :root {
+      /* Outer Wood Slat Wall */
+      --wood-1: #24150c;
+      --wood-2: #3a2315;
+      --wood-3: #160c07;
+
+      /* Chalkboard Frame */
+      --frame-outer: #c9b595;
+      --frame-mid: #9d8563;
+      --frame-inner: #52422e;
+
+      /* Classic Green Chalkboard Surface */
+      --board-bg-1: #234935;
+      --board-bg-2: #173425;
+      --board-bg-3: #0d1f16;
+      --chalk-text: rgba(244, 248, 244, 0.92);
+      --chalk-muted: rgba(220, 236, 224, 0.68);
+      --chalk-doodle: rgba(235, 245, 238, 0.56);
+      --sunbeam-opacity: 0.9;
+
+      /* Polaroid & Paper */
+      --polaroid-bg: #f6f4ee;
+      --polaroid-text: #1c221e;
+      --note-paper: #efe6d0;
+      --note-text: #1f2b22;
+
+      /* Floating HUD */
+      --pill-bg: rgba(15, 25, 20, 0.84);
+      --pill-border: rgba(255, 255, 255, 0.14);
+      --pill-text: #f3f7f4;
+
+      /* Modal Surfaces */
+      --modal-bg: #131d18;
+      --modal-panel: #1b2821;
+      --modal-border: #2c4035;
+      --modal-text: #f1f5f2;
+      --modal-muted: #9eb3a7;
+
+      /* Grid Archive Surfaces */
+      --grid-backdrop: rgba(10, 19, 15, 0.92);
+      --grid-card-bg: #17261e;
+      --grid-card-hover: #1e3328;
+      --grid-card-border: rgba(255, 255, 255, 0.12);
+      --grid-text: #f3f6f4;
+      --grid-muted: rgba(209, 231, 221, 0.72);
+    }
+
+    html.light-theme {
+      /* Bright Oak Studio Wall */
+      --wood-1: #e4d4be;
+      --wood-2: #d6c1a3;
+      --wood-3: #c5ad8c;
+
+      /* Natural Warm Oak Frame */
+      --frame-outer: #c79f6b;
+      --frame-mid: #a47948;
+      --frame-inner: #6e4e2b;
+
+      /* Soft Sage-Ivory Studio Board */
+      --board-bg-1: #eef3ec;
+      --board-bg-2: #e1eae0;
+      --board-bg-3: #d2dfd1;
+      --chalk-text: #1b3124;
+      --chalk-muted: rgba(29, 56, 40, 0.72);
+      --chalk-doodle: rgba(31, 61, 44, 0.42);
+      --sunbeam-opacity: 0.35;
+
+      /* Polaroid & Paper */
+      --polaroid-bg: #ffffff;
+      --polaroid-text: #17211b;
+      --note-paper: #fffaf0;
+      --note-text: #1d2a22;
+
+      /* Floating HUD */
+      --pill-bg: rgba(255, 255, 255, 0.9);
+      --pill-border: rgba(30, 52, 40, 0.16);
+      --pill-text: #18261e;
+
+      /* Modal Surfaces */
+      --modal-bg: #fafaf7;
+      --modal-panel: #f0f2ec;
+      --modal-border: #d5ded4;
+      --modal-text: #1a241e;
+      --modal-muted: #55665c;
+
+      /* Grid Archive Surfaces */
+      --grid-backdrop: rgba(242, 245, 238, 0.95);
+      --grid-card-bg: #ffffff;
+      --grid-card-hover: #f7faf4;
+      --grid-card-border: rgba(33, 56, 44, 0.14);
+      --grid-text: #1b2b22;
+      --grid-muted: #4b6355;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: 'Inter', sans-serif;
+      user-select: none;
+      background-color: var(--wood-3);
+      color: var(--pill-text);
+      transition: background-color 0.45s ease, color 0.35s ease;
+    }
+
+    /* Touch-friendly viewport for pinch-zoom & panning */
+    #board-viewport {
+      touch-action: none;
+      overscroll-behavior: none;
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Expanded invisible hit halo for pushpins on touchscreens */
+    @media (pointer: coarse) {
+      .pushpin::before {
+        content: '';
+        position: absolute;
+        inset: -11px;
+        border-radius: 9999px;
+      }
+    }
+
+    .safe-bottom-dock {
+      bottom: max(0.75rem, env(safe-area-inset-bottom));
+    }
+
+    @media (min-width: 1800px) {
+      .hud-bar-inner {
+        max-width: 1860px;
+        margin-left: auto;
+        margin-right: auto;
+      }
+    }
+
+    /* ==========================================================================
+       VERTICAL WOOD SLAT WALL BACKGROUND
+       ========================================================================== */
+    .wood-wall-bg {
+      background-color: var(--wood-3);
+      background-image:
+        radial-gradient(ellipse at 18% 8%, rgba(255, 233, 185, 0.14), transparent 52%),
+        radial-gradient(ellipse at 85% 90%, rgba(0, 0, 0, 0.48), transparent 62%),
+        repeating-linear-gradient(
+          90deg,
+          var(--wood-1) 0px,
+          var(--wood-2) 18px,
+          var(--wood-1) 34px,
+          var(--wood-3) 36px,
+          var(--wood-3) 40px
+        );
+    }
+
+    /* ==========================================================================
+       WOOD-FRAMED CHALKBOARD WORLD (1480 x 880)
+       ========================================================================== */
+    .board-frame {
+      width: 1480px;
+      height: 880px;
+      padding: 24px;
+      border-radius: 10px;
+      background:
+        linear-gradient(135deg, var(--frame-outer) 0%, var(--frame-mid) 45%, var(--frame-inner) 100%);
+      box-shadow:
+        0 35px 85px rgba(0, 0, 0, 0.72),
+        0 8px 24px rgba(0, 0, 0, 0.45),
+        inset 0 2px 3px rgba(255, 255, 255, 0.35),
+        inset 0 -3px 6px rgba(0, 0, 0, 0.45);
+      position: relative;
+    }
+
+    .chalkboard-surface {
+      width: 100%;
+      height: 100%;
+      border-radius: 4px;
+      position: relative;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse at 25% 18%, rgba(255, 255, 255, 0.08), transparent 48%),
+        radial-gradient(ellipse at 50% 45%, var(--board-bg-1) 0%, var(--board-bg-2) 58%, var(--board-bg-3) 100%);
+      box-shadow:
+        inset 0 0 60px rgba(0, 0, 0, 0.55),
+        inset 0 3px 10px rgba(0, 0, 0, 0.6);
+      transition: background 0.45s ease;
+    }
+
+    /* Chalk Dust Texture Layer */
+    .chalk-dust {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.28;
+      background-image:
+        radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 0),
+        radial-gradient(rgba(255, 255, 255, 0.08) 1.5px, transparent 0),
+        linear-gradient(115deg, transparent 22%, rgba(255, 255, 255, 0.06) 38%, transparent 55%),
+        linear-gradient(250deg, transparent 30%, rgba(255, 255, 255, 0.04) 48%, transparent 72%);
+      background-size: 42px 42px, 76px 76px, 100% 100%, 100% 100%;
+      background-position: 0 0, 18px 22px, 0 0, 0 0;
+    }
+
+    html.light-theme .chalk-dust {
+      opacity: 0.16;
+      background-image:
+        radial-gradient(rgba(24, 52, 36, 0.12) 1px, transparent 0),
+        radial-gradient(rgba(24, 52, 36, 0.06) 1.5px, transparent 0);
+      background-size: 36px 36px, 64px 64px;
+    }
+
+    /* Diagonal Warm Sunbeams from Top-Left */
+    .sunbeam-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: var(--sunbeam-opacity);
+      background:
+        linear-gradient(128deg, rgba(255, 245, 214, 0.24) 0%, rgba(255, 245, 214, 0.08) 18%, transparent 42%),
+        linear-gradient(132deg, transparent 8%, rgba(255, 248, 224, 0.12) 16%, transparent 28%),
+        linear-gradient(124deg, transparent 20%, rgba(255, 248, 224, 0.09) 27%, transparent 38%);
+      mix-blend-mode: screen;
+      transition: opacity 0.45s ease;
+    }
+
+    /* Floating Depth Papers (Bottom-Right) */
+    .floating-paper {
+      position: absolute;
+      pointer-events: none;
+      background: linear-gradient(145deg, #faf7ef, #d9d0be);
+      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.35);
+      filter: blur(1.4px);
+      opacity: 0.72;
+      animation: floatPaper 7s ease-in-out infinite;
+    }
+
+    @keyframes floatPaper {
+      0%, 100% { transform: translateY(0px) rotate(var(--r, 12deg)); }
+      50% { transform: translateY(-9px) rotate(calc(var(--r, 12deg) + 4deg)); }
+    }
+
+    /* Chalk Typography */
+    .chalk-heading {
+      color: var(--chalk-text);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 0 12px rgba(255, 255, 255, 0.12);
+    }
+
+    .chalk-caption {
+      color: var(--chalk-muted);
+      text-shadow: 0 1px 1px rgba(0, 0, 0, 0.3);
+    }
+
+    /* ==========================================================================
+       BOARD ITEMS: POLAROIDS & CENTER TORN NOTEBOOK HUB
+       ========================================================================== */
+    .board-item {
+      position: absolute;
+      cursor: grab;
+      transform-origin: top center;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), filter 0.28s ease;
+      will-change: transform, left, top;
+    }
+
+    .board-item:hover {
+      z-index: 42 !important;
+      transform: rotate(0deg) scale(1.045) translateY(-4px) !important;
+    }
+
+    .board-item.is-dragging {
+      cursor: grabbing;
+      z-index: 60 !important;
+      transition: none !important;
+      transform: rotate(0deg) scale(1.06) !important;
+      filter: drop-shadow(0 26px 28px rgba(0, 0, 0, 0.52));
+    }
+
+    .polaroid-card {
+      background: var(--polaroid-bg);
+      padding: 9px 9px 26px 9px;
+      border-radius: 3px;
+      box-shadow:
+        0 14px 28px rgba(0, 0, 0, 0.48),
+        0 3px 8px rgba(0, 0, 0, 0.28),
+        inset 0 0 0 1px rgba(0, 0, 0, 0.06);
+      position: relative;
+      transition: box-shadow 0.25s ease;
+    }
+
+    .board-item:hover .polaroid-card {
+      box-shadow:
+        0 24px 38px rgba(0, 0, 0, 0.56),
+        0 0 0 2px rgba(220, 38, 38, 0.35);
+    }
+
+    /* Nostalgic Monochrome -> Vibrant Color on Hover or Viewed */
+    .polaroid-media {
+      filter: grayscale(88%) contrast(1.08) brightness(0.96);
+      transition: filter 0.4s ease, transform 0.4s ease;
+    }
+
+    .board-item:hover .polaroid-media,
+    .board-item.is-viewed .polaroid-media {
+      filter: grayscale(0%) contrast(1.04) brightness(1.02);
+    }
+
+    .board-item:hover .polaroid-media img,
+    .board-item:hover .polaroid-media svg {
+      transform: scale(1.03);
+    }
+
+    /* Center Torn Notebook Paper (Nguyễn Quốc Bảo CV Hub) */
+    .torn-notebook {
+      background:
+        repeating-linear-gradient(
+          180deg,
+          transparent 0px,
+          transparent 22px,
+          rgba(76, 108, 92, 0.14) 23px
+        ),
+        linear-gradient(160deg, var(--note-paper) 0%, #e4d8bd 100%);
+      color: var(--note-text);
+      border-radius: 3px;
+      clip-path: polygon(
+        0% 2%, 100% 0%, 99% 90%,
+        92% 94%, 84% 91%, 76% 97%, 67% 94%, 58% 99%,
+        49% 95%, 40% 100%, 30% 95%, 21% 99%, 11% 94%, 3% 97%
+      );
+      filter: drop-shadow(0 18px 26px rgba(0, 0, 0, 0.55));
+      position: relative;
+    }
+
+    /* ==========================================================================
+       3D PUSHPINS (RED CENTER PIN & GREEN POLAROID PINS)
+       ========================================================================== */
+    .pushpin {
+      position: absolute;
+      top: -11px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 20px;
+      height: 20px;
+      border-radius: 9999px;
+      cursor: crosshair;
+      z-index: 30;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .pushpin::after {
+      content: '';
+      position: absolute;
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+      top: 3px;
+      left: 4px;
+      background: rgba(255, 255, 255, 0.72);
+    }
+
+    .pushpin-red {
+      background: radial-gradient(circle at 35% 30%, #ff7b7b 0%, #dc2626 52%, #7f1d1d 100%);
+      box-shadow: 0 5px 8px rgba(0, 0, 0, 0.65), inset 0 -2px 3px rgba(0, 0, 0, 0.4);
+    }
+
+    .pushpin-green {
+      background: radial-gradient(circle at 35% 30%, #a3e635 0%, #4d9e19 54%, #1e460a 100%);
+      box-shadow: 0 5px 8px rgba(0, 0, 0, 0.62), inset 0 -2px 3px rgba(0, 0, 0, 0.35);
+    }
+
+    .pushpin:hover {
+      transform: translateX(-50%) scale(1.25);
+    }
+
+    .pushpin.pin-active {
+      transform: translateX(-50%) scale(1.35);
+      box-shadow: 0 0 0 5px rgba(248, 113, 113, 0.5), 0 6px 12px rgba(0, 0, 0, 0.6);
+    }
+
+    /* ==========================================================================
+       INTERACTIVE DRAGGABLE MAGNIFYING GLASS
+       ========================================================================== */
+    #magnifying-glass {
+      position: absolute;
+      width: 195px;
+      height: 195px;
+      cursor: grab;
+      z-index: 48;
+      user-select: none;
+      filter: drop-shadow(0 16px 24px rgba(0, 0, 0, 0.62));
+      transition: transform 0.15s ease;
+    }
+
+    #magnifying-glass:active {
+      cursor: grabbing;
+      transform: scale(1.03);
+    }
+
+    /* ==========================================================================
+       RED YARN STRINGS
+       ========================================================================== */
+    .yarn-path {
+      fill: none;
+      stroke: #b91c1c;
+      stroke-width: 3.1;
+      stroke-linecap: round;
+      filter: drop-shadow(0 5px 4px rgba(0, 0, 0, 0.55));
+      cursor: pointer;
+      transition: stroke 0.2s ease, stroke-width 0.2s ease;
+    }
+
+    .yarn-path:hover {
+      stroke: #ef4444;
+      stroke-width: 4.5;
+    }
+
+    .yarn-highlight {
+      fill: none;
+      stroke: rgba(254, 202, 202, 0.42);
+      stroke-width: 1;
+      stroke-dasharray: 5 5;
+      pointer-events: none;
+    }
+
+    /* ==========================================================================
+       HUD PILLS, MODALS & ARCHIVE GRID
+       ========================================================================== */
+    .hud-pill {
+      background-color: var(--pill-bg);
+      border: 1px solid var(--pill-border);
+      color: var(--pill-text);
+      backdrop-filter: blur(12px);
+      transition: background-color 0.35s ease, border-color 0.35s ease, color 0.35s ease;
+    }
+
+    .modal-backdrop {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-content {
+      transform: translateY(18px) scale(0.96);
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+      background-color: var(--modal-bg);
+      color: var(--modal-text);
+      border: 1px solid var(--modal-border);
+    }
+
+    .modal-backdrop.open .modal-content {
+      transform: translateY(0) scale(1);
+    }
+
+    #grid-view-overlay {
+      background-color: var(--grid-backdrop);
+      color: var(--grid-text);
+      transition: background-color 0.35s ease, color 0.35s ease;
+    }
+
+    .grid-project-card {
+      background-color: var(--grid-card-bg);
+      border-color: var(--grid-card-border);
+      color: var(--grid-text);
+    }
+
+    .grid-project-card:hover {
+      background-color: var(--grid-card-hover);
+    }
+
+    /* Subtle pulse for viewed badge */
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translate(-50%, 10px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+    .toast-anim {
+      animation: fadeSlideUp 0.25s ease forwards;
+    }
+  </style>
+</head>
+
+<body class="w-screen overflow-hidden wood-wall-bg relative">
+
+  <!-- ========================================================================
+       FLOATING TOP CONTROLS BAR (RESPONSIVE: MOBILE 360px -> 24-INCH MONITORS)
+       ======================================================================== -->
+  <header class="fixed top-2.5 sm:top-3.5 inset-x-2.5 sm:inset-x-5 2xl:inset-x-8 z-50 pointer-events-none">
+    <div class="hud-bar-inner flex flex-col gap-2">
+      <!-- Primary Row: Brand + Desktop Filters + Utility Controls -->
+      <div class="flex items-center justify-between gap-2">
+        <!-- Left Brand & Progress Pill -->
+        <div class="hud-pill pointer-events-auto flex items-center gap-2 sm:gap-2.5 px-2.5 sm:px-3.5 2xl:px-4 py-1.5 sm:py-2 rounded-2xl shadow-xl min-w-0">
+          <span class="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-red-500 animate-pulse shrink-0"></span>
+          <div class="leading-tight min-w-0">
+            <p class="font-chalk text-xs sm:text-base 2xl:text-lg font-bold tracking-wide truncate">Nguyễn Quốc Bảo</p>
+            <p class="font-mono text-[9px] sm:text-[10px] 2xl:text-[11px] opacity-75 uppercase tracking-wider truncate" data-i18n="roleSubtitle">Video Editor &amp; Video Grapher</p>
+          </div>
+          <div class="hidden md:flex items-center gap-1.5 pl-2.5 ml-1 border-l border-current/15 font-mono text-[11px] 2xl:text-xs shrink-0">
+            <span class="opacity-70" data-i18n="viewedLabel">Đã xem:</span>
+            <span id="hud-viewed-count" class="font-bold text-red-400">0/8</span>
+          </div>
+        </div>
+
+        <!-- Center Quick Focus Filter Pills (Desktop & 24-inch) -->
+        <nav class="hud-pill pointer-events-auto hidden lg:flex items-center gap-1 p-1 2xl:p-1.5 rounded-2xl shadow-xl font-mono text-xs 2xl:text-[13px] shrink-0">
+          <button onclick="focusBoardGroup('all')" id="nav-all" class="px-3 2xl:px-4 py-1.5 rounded-xl bg-red-600 text-white font-bold transition" data-i18n="navAll">TOÀN BẢNG</button>
+          <button onclick="focusBoardGroup('film')" id="nav-film" class="px-3 2xl:px-4 py-1.5 rounded-xl hover:bg-current/10 transition" data-i18n="navFilms">PHIM NGẮN</button>
+          <button onclick="focusBoardGroup('commercial')" id="nav-commercial" class="px-3 2xl:px-4 py-1.5 rounded-xl hover:bg-current/10 transition" data-i18n="navCommercial">QUAY DỰNG &amp; REEL</button>
+          <button onclick="focusBoardGroup('profile')" id="nav-profile" class="px-3 2xl:px-4 py-1.5 rounded-xl hover:bg-current/10 transition" data-i18n="navAbout">HỒ SƠ CV</button>
+        </nav>
+
+        <!-- Right Utility Controls: Grid/Board, Sound, VI/EN, Light/Dark -->
+        <div class="hud-pill pointer-events-auto flex items-center gap-0.5 sm:gap-1.5 p-1 sm:p-1.5 rounded-2xl shadow-xl shrink-0">
+          <!-- Switch Board / Grid View -->
+          <button onclick="toggleViewMode()" class="flex items-center justify-center gap-1.5 px-2 sm:px-2.5 py-1.5 min-h-[34px] rounded-xl hover:bg-current/10 font-mono text-[11px] sm:text-xs font-semibold transition active:scale-95" title="Chuyển chế độ xem">
+            <svg class="w-4 h-4 sm:w-3.5 sm:h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect>
+              <rect x="3" y="14" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect>
+            </svg>
+            <span id="label-view-mode" class="hidden sm:inline" data-i18n="gridView">LƯỚI</span>
+          </button>
+
+          <!-- Sound Toggle -->
+          <button onclick="toggleSound()" class="p-1.5 min-w-[34px] min-h-[34px] flex items-center justify-center rounded-xl hover:bg-current/10 transition active:scale-95" title="Âm thanh">
+            <svg id="icon-sound-on" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            </svg>
+            <svg id="icon-sound-off" class="w-4 h-4 hidden opacity-50" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
+              <line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line>
+            </svg>
+          </button>
+
+          <!-- Language VI / EN -->
+          <button onclick="toggleLanguage()" class="flex items-center justify-center gap-0.5 sm:gap-1 px-2 sm:px-2.5 py-1.5 min-h-[34px] rounded-xl hover:bg-current/10 font-mono text-[11px] sm:text-xs font-bold transition active:scale-95">
+            <span id="lang-vi" class="text-red-500">VI</span>
+            <span class="opacity-40">/</span>
+            <span id="lang-en" class="opacity-60">EN</span>
+          </button>
+
+          <!-- Theme Switch: Classic Green Chalkboard (Dark) <-> Bright Studio Board (Light) -->
+          <button onclick="toggleTheme()" class="flex items-center justify-center gap-1.5 px-2 sm:px-2.5 py-1.5 min-h-[34px] rounded-xl hover:bg-current/10 font-mono text-xs font-semibold transition active:scale-95" title="Đổi giao diện Sáng / Tối">
+            <svg id="icon-sun" class="w-4 h-4 text-amber-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="5"></circle>
+              <line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line>
+              <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+              <line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line>
+              <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+            </svg>
+            <svg id="icon-moon" class="w-4 h-4 text-emerald-700 hidden shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+            <span id="label-theme" class="hidden sm:inline" data-i18n="themeLight">SÁNG</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile & Tablet Quick Navigation Strip (Scrollable Horizontal Pills, < 1024px) -->
+      <nav id="mobile-filter-bar" class="lg:hidden flex items-center gap-1.5 overflow-x-auto no-scrollbar pointer-events-auto pb-0.5">
+        <button onclick="focusBoardGroup('all')" id="mnav-all" class="hud-pill px-3 py-1.5 rounded-xl !bg-red-600 !text-white !border-red-400/50 font-mono text-[11px] font-bold whitespace-nowrap shrink-0 shadow-md transition active:scale-95" data-i18n="navAll">TOÀN BẢNG</button>
+        <button onclick="focusBoardGroup('film')" id="mnav-film" class="hud-pill px-3 py-1.5 rounded-xl font-mono text-[11px] font-semibold whitespace-nowrap shrink-0 shadow-md transition active:scale-95" data-i18n="navFilms">PHIM NGẮN</button>
+        <button onclick="focusBoardGroup('commercial')" id="mnav-commercial" class="hud-pill px-3 py-1.5 rounded-xl font-mono text-[11px] font-semibold whitespace-nowrap shrink-0 shadow-md transition active:scale-95" data-i18n="navCommercial">QUAY DỰNG &amp; REEL</button>
+        <button onclick="focusBoardGroup('profile')" id="mnav-profile" class="hud-pill px-3 py-1.5 rounded-xl font-mono text-[11px] font-semibold whitespace-nowrap shrink-0 shadow-md transition active:scale-95" data-i18n="navAbout">HỒ SƠ CV</button>
+        <span id="hud-viewed-mobile" class="md:hidden hud-pill ml-auto px-2.5 py-1.5 rounded-xl font-mono text-[10px] font-bold text-red-400 whitespace-nowrap shrink-0">0/8</span>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Active Red-String Linking Banner -->
+  <div id="link-mode-banner" class="hidden fixed top-28 lg:top-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-red-700/95 text-white font-mono text-[11px] sm:text-xs shadow-2xl border border-red-300/40 flex items-center gap-3 backdrop-blur-md max-w-[92vw]">
+    <span class="w-2 h-2 rounded-full bg-white animate-ping shrink-0"></span>
+    <span id="link-mode-text" class="truncate">Chọn đinh ghim khác để nối/gỡ dây...</span>
+    <button onclick="cancelPinLink()" class="px-2 py-0.5 rounded bg-black/30 hover:bg-black/50 font-bold shrink-0">ESC</button>
+  </div>
+
+  <!-- ========================================================================
+       MAIN INTERACTIVE CHALKBOARD VIEWPORT
+       ======================================================================== -->
+  <main id="board-viewport" class="relative w-full h-full overflow-hidden cursor-grab active:cursor-grabbing">
+    <div id="board-world" class="absolute top-0 left-0 origin-top-left" style="width: 1480px; height: 880px;">
+      <!-- Wooden Framed Chalkboard -->
+      <div class="board-frame">
+        <div id="chalkboard-inner" class="chalkboard-surface">
+          <!-- Dust Texture & Warm Sunbeams -->
+          <div class="chalk-dust"></div>
+          <div class="sunbeam-overlay"></div>
+
+          <!-- Subtle Chalk Watermark -->
+          <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none select-none opacity-[0.045]">
+            <span class="font-chalk text-[94px] font-bold tracking-widest uppercase">NGUYỄN QUỐC BẢO</span>
+            <span class="font-mono text-2xl tracking-[0.45em] uppercase mt-1">VIDEO EDITOR &amp; VIDEO GRAPHER</span>
+          </div>
+
+          <!-- Top Chalk Title -->
+          <div class="absolute top-6 left-1/2 -translate-x-1/2 text-center pointer-events-none z-10 w-[560px]">
+            <h1 class="font-chalk text-[40px] leading-tight font-bold chalk-heading tracking-wide" data-i18n="boardTitle">
+              Hồ Sơ Sản Phẩm · Nguyễn Quốc Bảo
+            </h1>
+            <p class="font-chalk text-[23px] chalk-muted tracking-wider mt-0.5" data-i18n="boardYear">
+              Video Editor &amp; Video Grapher · 2025–2026
+            </p>
+          </div>
+
+          <!-- Hand-Drawn Chalk Doodles Layer (Checkbox, Paper Plane, Tic-Tac-Toe, Envelope) -->
+          <svg class="absolute inset-0 w-full h-full pointer-events-none z-10" viewBox="0 0 1432 832" fill="none">
+            <!-- Checkbox Doodle Top-Left of Title -->
+            <g stroke="var(--chalk-doodle)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" transform="translate(465, 118) rotate(8)">
+              <rect x="0" y="0" width="28" height="28" rx="3" />
+              <path d="M5 13 L13 21 L32 2" stroke-width="3" />
+            </g>
+
+            <!-- Paper Plane Doodle Top-Right of Center -->
+            <g stroke="var(--chalk-doodle)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" transform="translate(838, 134) rotate(-8)">
+              <path d="M2 28 L64 4 L40 50 L28 34 Z" />
+              <path d="M64 4 L28 34 L26 48 L36 39" />
+              <path d="M-24 52 C-12 58, -4 44, 6 48" stroke-dasharray="5 5" stroke-width="1.8" />
+            </g>
+
+            <!-- Film Clapperboard Chalk Sketch (Mid-Left) -->
+            <g stroke="var(--chalk-doodle)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(80, 145) rotate(-11)">
+              <rect x="0" y="14" width="44" height="30" rx="3" />
+              <path d="M0 14 L42 2 L46 11 L4 22 Z" />
+              <line x1="12" y1="11" x2="18" y2="18" />
+              <line x1="25" y1="7" x2="31" y2="14" />
+            </g>
+
+            <!-- Tic-Tac-Toe Doodle Bottom-Left -->
+            <g stroke="var(--chalk-doodle)" stroke-width="2" stroke-linecap="round" transform="translate(52, 668) rotate(-5)">
+              <line x1="22" y1="0" x2="22" y2="66" />
+              <line x1="46" y1="0" x2="46" y2="66" />
+              <line x1="0" y1="22" x2="68" y2="22" />
+              <line x1="0" y1="46" x2="68" y2="46" />
+              <circle cx="34" cy="34" r="7" />
+              <path d="M5 5 L15 15 M15 5 L5 15" />
+              <path d="M52 52 L62 62 M62 52 L52 62" />
+            </g>
+
+            <!-- Chalk Circle Highlight Under Center Hub -->
+            <ellipse cx="678" cy="656" rx="115" ry="30" stroke="var(--chalk-doodle)" stroke-width="2" stroke-dasharray="140 8 220 12" transform="rotate(-4 678 656)" />
+          </svg>
+
+          <!-- Clickable Chalk Envelope Doodle -> Opens Direct Contact Info -->
+          <button onclick="openContactModal()" title="Facebook · Gmail · SĐT" class="group absolute left-[652px] top-[734px] z-20 flex items-center gap-2 px-3 py-1.5 rounded-xl hover:bg-white/10 transition cursor-pointer">
+            <svg class="w-10 h-8 transition-transform group-hover:-rotate-6 group-hover:scale-110" viewBox="0 0 56 40" fill="none" stroke="var(--chalk-text)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="50" height="32" rx="3" transform="rotate(-7 28 20)" />
+              <path d="M6 10 L29 24 L51 6" transform="rotate(-7 28 20)" />
+            </svg>
+            <span class="font-chalk text-lg chalk-heading opacity-85 group-hover:opacity-100" data-i18n="chalkEnvelope">Liên hệ!</span>
+          </button>
+
+          <!-- Chalk Captions & Curved Hand-Drawn Arrows Layer -->
+          <div id="chalk-captions-layer" class="absolute inset-0 pointer-events-none z-10"></div>
+
+          <!-- Board Items Layer (Center Torn Notebook CV + 7 Polaroids) -->
+          <div id="board-items-layer" class="absolute inset-0 z-20"></div>
+
+          <!-- Red Yarn Strings SVG Layer (Rendered Over Pins for Realistic Depth) -->
+          <svg id="red-strings-layer" class="absolute inset-0 w-full h-full pointer-events-none z-30" viewBox="0 0 1432 832">
+            <g id="yarn-connections" style="pointer-events: auto;"></g>
+            <path id="yarn-preview" class="fill-none stroke-red-400 stroke-[2.8]" stroke-dasharray="7 6" d=""></path>
+          </svg>
+
+          <!-- Interactive Draggable Magnifying Glass (Top-Right, Matching Reference) -->
+          <div id="magnifying-glass" style="left: 1188px; top: 88px;" title="Kéo kính lúp để soi các dự án">
+            <svg viewBox="0 0 220 220" class="w-full h-full overflow-visible">
+              <defs>
+                <radialGradient id="glassLens" cx="35%" cy="30%" r="68%">
+                  <stop offset="0%" stop-color="rgba(255,255,255,0.38)" />
+                  <stop offset="45%" stop-color="rgba(215,245,232,0.12)" />
+                  <stop offset="100%" stop-color="rgba(10,24,18,0.28)" />
+                </radialGradient>
+                <linearGradient id="metalRim" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#f3f4f6" />
+                  <stop offset="40%" stop-color="#9ca3af" />
+                  <stop offset="75%" stop-color="#374151" />
+                  <stop offset="100%" stop-color="#d1d5db" />
+                </linearGradient>
+                <linearGradient id="handleGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#52525b" />
+                  <stop offset="50%" stop-color="#18181b" />
+                  <stop offset="100%" stop-color="#3f3f46" />
+                </linearGradient>
+              </defs>
+              <!-- Handle -->
+              <rect x="148" y="138" width="18" height="82" rx="8" transform="rotate(-42 157 179)" fill="url(#handleGrad)" stroke="#71717a" stroke-width="1.5" />
+              <!-- Metal Neck -->
+              <rect x="131" y="130" width="14" height="18" rx="3" transform="rotate(-42 138 139)" fill="url(#metalRim)" />
+              <!-- Glass Circle -->
+              <circle cx="88" cy="88" r="72" fill="url(#glassLens)" stroke="url(#metalRim)" stroke-width="9" />
+              <!-- Specular Glare -->
+              <path d="M40 58 A 56 56 0 0 1 116 36" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="5" stroke-linecap="round" />
+              <circle cx="32" cy="82" r="5" fill="rgba(255,255,255,0.65)" />
+            </svg>
+          </div>
+
+          <!-- Floating Blurred Paper Scraps (Bottom-Right Corner Depth) -->
+          <div class="floating-paper w-16 h-20 rounded-sm right-[86px] bottom-[96px]" style="--r: 16deg; animation-delay: 0s;"></div>
+          <div class="floating-paper w-20 h-14 rounded-sm right-[24px] bottom-[44px]" style="--r: -14deg; animation-delay: 1.8s;"></div>
+          <div class="floating-paper w-12 h-14 rounded-sm right-[140px] bottom-[30px]" style="--r: 28deg; animation-delay: 3.1s;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================================================================
+         GRID / ARCHIVE VIEW OVERLAY (MOBILE-FRIENDLY & 24-INCH 4-COL GALLERY)
+         ====================================================================== -->
+    <section id="grid-view-overlay" class="hidden absolute inset-0 z-40 overflow-y-auto pt-32 sm:pt-28 lg:pt-24 pb-28 px-3.5 sm:px-6 lg:px-10 2xl:px-14 backdrop-blur-lg">
+      <div class="max-w-7xl 2xl:max-w-[1560px] mx-auto">
+        <div class="flex flex-wrap items-end justify-between gap-4 mb-6 sm:mb-7">
+          <div>
+            <p class="font-mono text-[11px] sm:text-xs text-red-500 font-bold uppercase tracking-widest" data-i18n="gridSubtitle">KHO LƯU TRỮ SẢN PHẨM</p>
+            <h2 class="font-chalk text-2xl sm:text-4xl 2xl:text-[42px] font-bold mt-1" data-i18n="gridTitle">Tất cả Video &amp; Hồ sơ</h2>
+          </div>
+          <div class="flex flex-wrap gap-2" id="grid-filters"></div>
+        </div>
+        <div id="grid-cards-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4 sm:gap-6"></div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         UNIFIED RESPONSIVE BOTTOM DOCK (ZERO OVERLAP ON MOBILE -> 24-INCH)
+         ====================================================================== -->
+    <div class="fixed safe-bottom-dock inset-x-2.5 sm:inset-x-5 2xl:inset-x-8 z-40 pointer-events-none">
+      <div class="hud-bar-inner flex items-center justify-between gap-2">
+        <!-- Left: Zoom / Fit / Reset Controls -->
+        <div id="zoom-controls" class="pointer-events-auto hud-pill flex items-center gap-0.5 sm:gap-1 p-1 sm:p-1.5 rounded-2xl shadow-2xl font-mono text-xs shrink-0">
+          <button onclick="zoomBy(-0.14)" title="Thu nhỏ" class="w-9 h-9 sm:w-8 sm:h-8 flex items-center justify-center rounded-xl hover:bg-current/10 active:scale-90 transition text-base font-bold">−</button>
+          <button onclick="fitBoardToScreen(true)" title="Vừa màn hình" class="w-9 h-9 sm:w-8 sm:h-8 flex items-center justify-center rounded-xl hover:bg-current/10 active:scale-90 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+            </svg>
+          </button>
+          <button onclick="zoomBy(0.14)" title="Phóng to" class="w-9 h-9 sm:w-8 sm:h-8 flex items-center justify-center rounded-xl hover:bg-current/10 active:scale-90 transition text-base font-bold">+</button>
+          <span id="zoom-percent" class="hidden sm:inline-block px-2 font-semibold min-w-[46px] text-center opacity-85">80%</span>
+          <div class="hidden sm:block w-px h-5 bg-current opacity-15 mx-0.5"></div>
+          <button onclick="resetBoardLayout()" title="Xếp lại vị trí ban đầu" class="w-9 h-9 sm:w-auto sm:px-2.5 sm:h-8 flex items-center justify-center gap-1.5 rounded-xl hover:bg-current/10 active:scale-95 transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+              <path d="M3 3v5h5"></path>
+            </svg>
+            <span class="hidden md:inline" data-i18n="resetLayout">XẾP LẠI</span>
+          </button>
+        </div>
+
+        <!-- Center / Right: Direct Contact Bar (Facebook · Gmail · Phone) -->
+        <div id="bottom-cta-wrap" class="pointer-events-auto ml-auto sm:ml-0 hud-pill flex items-center gap-1 sm:gap-1.5 p-1 sm:p-1.5 rounded-2xl shadow-2xl font-mono text-[11px] sm:text-xs">
+          <!-- Facebook -->
+          <a href="https://www.facebook.com" target="_blank" rel="noopener noreferrer" onclick="playSFX('tick')" title="Facebook" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 sm:py-1.5 min-h-[36px] rounded-xl bg-[#1877F2] hover:bg-[#166fe5] text-white font-bold shadow transition active:scale-95 whitespace-nowrap">
+            <svg class="w-4 h-4 shrink-0" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M22 12.07C22 6.49 17.52 2 12 2S2 6.49 2 12.07c0 5.02 3.66 9.18 8.44 9.93v-7.03H7.9v-2.9h2.54V9.85c0-2.52 1.49-3.91 3.78-3.91 1.09 0 2.24.2 2.24.2v2.47h-1.26c-1.24 0-1.63.78-1.63 1.57v1.89h2.78l-.44 2.9h-2.34V22c4.78-.75 8.43-4.91 8.43-9.93z"></path>
+            </svg>
+            <span class="hidden md:inline">Facebook</span>
+          </a>
+
+          <!-- Gmail -->
+          <a href="mailto:quocbao291200@gmail.com" onclick="copyToClipboard('quocbao291200@gmail.com')" title="Gmail: quocbao291200@gmail.com" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 sm:py-1.5 min-h-[36px] rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold shadow transition active:scale-95 whitespace-nowrap">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+              <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+              <path d="M22 6l-10 7L2 6"></path>
+            </svg>
+            <span class="hidden sm:inline lg:hidden">Gmail</span>
+            <span class="hidden lg:inline">quocbao291200@gmail.com</span>
+          </a>
+
+          <!-- Phone -->
+          <a href="tel:0356502101" onclick="copyToClipboard('0356502101')" title="SĐT: 0356502101" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 sm:py-1.5 min-h-[36px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold shadow transition active:scale-95 whitespace-nowrap">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+              <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.8 19.8 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"></path>
+            </svg>
+            <span class="text-[11px] sm:text-xs">0356502101</span>
+          </a>
+        </div>
+
+        <!-- Right (Large Desktop & 24-inch): Subtle Interactive Guide Pill -->
+        <div class="hidden 2xl:flex pointer-events-auto hud-pill px-4 py-2.5 rounded-2xl shadow-xl font-mono text-xs opacity-90 items-center gap-2 shrink-0">
+          <span class="text-emerald-400 font-bold">✦</span>
+          <span data-i18n="bottomTip">Kéo Polaroid &amp; kính lúp · Bấm ghim để nối dây · Bấm ảnh để xem video</span>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ========================================================================
+       CASE / VIDEO SCREENING & CV MODAL (RESPONSIVE MOBILE -> 24-INCH)
+       ======================================================================== -->
+  <div id="case-modal" class="modal-backdrop fixed inset-0 z-50 flex items-end sm:items-center justify-center p-2 sm:p-6 bg-black/75 backdrop-blur-sm" onclick="if(event.target === this) closeCaseModal()">
+    <div class="modal-content w-full max-w-4xl 2xl:max-w-5xl max-h-[93dvh] rounded-2xl shadow-2xl overflow-hidden flex flex-col">
+      <!-- Modal Header -->
+      <div class="flex items-start sm:items-center justify-between gap-3 px-4 sm:px-6 py-3.5 border-b shrink-0" style="border-color: var(--modal-border); background-color: var(--modal-panel);">
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="modal-code-badge" class="px-2 py-0.5 rounded bg-red-600 text-white font-mono text-[10px] font-bold uppercase tracking-wider">SHORT FILM</span>
+            <p id="modal-subtitle" class="font-mono text-[11px] opacity-75 truncate"></p>
+          </div>
+          <h2 id="modal-title" class="font-chalk text-xl sm:text-2xl 2xl:text-3xl font-bold mt-0.5 leading-tight truncate"></h2>
+        </div>
+        <button onclick="closeCaseModal()" class="p-2 min-w-[38px] min-h-[38px] flex items-center justify-center rounded-xl hover:bg-red-600/15 hover:text-red-500 transition shrink-0" aria-label="Đóng">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Modal Scrollable Body -->
+      <div id="modal-body" class="overflow-y-auto p-4 sm:p-6 space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       DIRECT CONTACT MODAL (FACEBOOK · GMAIL · PHONE)
+       ======================================================================== -->
+  <div id="contact-modal" class="modal-backdrop fixed inset-0 z-50 flex items-end sm:items-center justify-center p-2 sm:p-6 bg-black/75 backdrop-blur-sm" onclick="if(event.target === this) closeContactModal()">
+    <div class="modal-content w-full max-w-xl max-h-[93dvh] rounded-2xl shadow-2xl overflow-hidden flex flex-col">
+      <div class="flex items-center justify-between px-4 sm:px-6 py-3.5 border-b" style="border-color: var(--modal-border); background-color: var(--modal-panel);">
+        <div>
+          <p class="font-mono text-[11px] text-red-500 font-bold uppercase tracking-widest" data-i18n="contactKicker">THÔNG TIN LIÊN HỆ</p>
+          <h2 class="font-chalk text-xl sm:text-2xl font-bold" data-i18n="contactTitle">Nguyễn Quốc Bảo · Kết Nối Trực Tiếp</h2>
+        </div>
+        <button onclick="closeContactModal()" class="p-2 min-w-[38px] min-h-[38px] flex items-center justify-center rounded-xl hover:bg-red-600/15 hover:text-red-500 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="overflow-y-auto p-4 sm:p-6 space-y-3">
+        <!-- Facebook -->
+        <div class="p-4 rounded-xl border flex flex-wrap items-center justify-between gap-3" style="border-color: var(--modal-border); background-color: var(--modal-panel);">
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="w-10 h-10 rounded-xl bg-[#1877F2] text-white flex items-center justify-center shrink-0 shadow">
+              <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M22 12.07C22 6.49 17.52 2 12 2S2 6.49 2 12.07c0 5.02 3.66 9.18 8.44 9.93v-7.03H7.9v-2.9h2.54V9.85c0-2.52 1.49-3.91 3.78-3.91 1.09 0 2.24.2 2.24.2v2.47h-1.26c-1.24 0-1.63.78-1.63 1.57v1.89h2.78l-.44 2.9h-2.34V22c4.78-.75 8.43-4.91 8.43-9.93z"></path>
+              </svg>
+            </span>
+            <div class="min-w-0">
+              <p class="font-mono text-[10px] uppercase opacity-65">Facebook</p>
+              <p class="font-mono text-xs sm:text-sm font-bold truncate">facebook.com</p>
+            </div>
+          </div>
+          <a href="https://www.facebook.com" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-[#1877F2] hover:bg-[#166fe5] text-white font-mono text-xs font-bold transition shrink-0">
+            <span data-i18n="openFbBtn">Mở Facebook ↗</span>
+          </a>
+        </div>
+
+        <!-- Gmail -->
+        <div class="p-4 rounded-xl border flex flex-wrap items-center justify-between gap-3" style="border-color: var(--modal-border); background-color: var(--modal-panel);">
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="w-10 h-10 rounded-xl bg-red-600 text-white flex items-center justify-center shrink-0 shadow">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+                <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+                <path d="M22 6l-10 7L2 6"></path>
+              </svg>
+            </span>
+            <div class="min-w-0">
+              <p class="font-mono text-[10px] uppercase opacity-65">Gmail</p>
+              <p class="font-mono text-xs sm:text-sm font-bold truncate">quocbao291200@gmail.com</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button onclick="copyToClipboard('quocbao291200@gmail.com')" class="px-3 py-2 rounded-xl border hover:bg-red-600/15 font-mono text-xs font-bold transition" style="border-color: var(--modal-border);" data-i18n="copyBtn">SAO CHÉP</button>
+            <a href="mailto:quocbao291200@gmail.com" class="px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white font-mono text-xs font-bold transition" data-i18n="sendMailBtn">Gửi Mail</a>
+          </div>
+        </div>
+
+        <!-- Phone -->
+        <div class="p-4 rounded-xl border flex flex-wrap items-center justify-between gap-3" style="border-color: var(--modal-border); background-color: var(--modal-panel);">
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+                <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.8 19.8 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"></path>
+              </svg>
+            </span>
+            <div class="min-w-0">
+              <p class="font-mono text-[10px] uppercase opacity-65" data-i18n="phoneLabel">Số điện thoại / Zalo</p>
+              <p class="font-mono text-xs sm:text-sm font-bold truncate">0356502101</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button onclick="copyToClipboard('0356502101')" class="px-3 py-2 rounded-xl border hover:bg-emerald-600/15 font-mono text-xs font-bold transition" style="border-color: var(--modal-border);" data-i18n="copyBtn">SAO CHÉP</button>
+            <a href="tel:0356502101" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-mono text-xs font-bold transition" data-i18n="callNowBtn">Gọi ngay</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       BTS PHOTO LIGHTBOX MODAL (ZOOM & TOUCH SWIPE STILLS)
+       ======================================================================== -->
+  <div id="bts-lightbox" class="modal-backdrop fixed inset-0 z-[65] flex items-center justify-center p-3 sm:p-8 bg-black/90 backdrop-blur-md" onclick="if(event.target === this) closeBtsLightbox()">
+    <div class="relative w-full max-w-4xl 2xl:max-w-5xl flex flex-col items-center gap-3">
+      <div class="w-full flex items-center justify-between text-white px-1">
+        <span id="lb-counter" class="font-mono text-xs px-2.5 py-1 rounded-lg bg-white/10">1 / 4</span>
+        <button onclick="closeBtsLightbox()" class="p-2 rounded-xl bg-white/10 hover:bg-red-600 transition" aria-label="Close lightbox">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="relative w-full flex items-center justify-center">
+        <button onclick="stepBtsLightbox(-1)" class="absolute left-1 sm:left-3 z-10 p-2.5 sm:p-3 rounded-full bg-black/65 hover:bg-red-600 text-white transition active:scale-90">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"></path></svg>
+        </button>
+        <img id="lb-img" src="" alt="Still frame" class="max-h-[72dvh] max-w-full rounded-xl shadow-2xl border border-white/15 object-contain bg-black" />
+        <button onclick="stepBtsLightbox(1)" class="absolute right-1 sm:right-3 z-10 p-2.5 sm:p-3 rounded-full bg-black/65 hover:bg-red-600 text-white transition active:scale-90">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"></path></svg>
+        </button>
+      </div>
+      <p id="lb-caption" class="font-chalk text-lg sm:text-xl text-white/90 text-center px-4"></p>
+    </div>
+  </div>
+
+  <!-- Hidden File Input for Custom TikTok Thumbnail Upload -->
+  <input type="file" id="tiktok-thumb-file-input" accept="image/*" class="hidden" />
+
+  <!-- Floating Toast Container -->
+  <div id="toast-container" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-[80] pointer-events-none"></div>
+
+  <!-- ========================================================================
+       APPLICATION LOGIC
+       ======================================================================== -->
+  <script>
+    /* ========================================================================
+       1. CONSTANTS & BILINGUAL DICTIONARY (VI / EN)
+       ======================================================================== */
+    const WORLD_W = 1480;
+    const WORLD_H = 880;
+    const CV_DRIVE_URL = 'https://drive.google.com/drive/u/2/folders/1Z2WaC8HH2YcVYnP6Ou3QWTm_NZFQFdxZ';
+    const CV_DRIVE_EMBED_URL = 'https://drive.google.com/embeddedfolderview?id=1Z2WaC8HH2YcVYnP6Ou3QWTm_NZFQFdxZ#list';
+    const CV_AVATAR_URL = 'https://i.ibb.co/JjDvth91/about1.jpg';
+    const TIKTOK_THUMB_CACHE_KEY = 'nqb_tiktok_thumbs_v3';
+
+    const I18N = {
+      vi: {
+        roleSubtitle: 'Video Editor & Video Grapher',
+        viewedLabel: 'Đã xem:',
+        navAll: 'TOÀN BẢNG',
+        navFilms: 'PHIM NGẮN',
+        navCommercial: 'QUAY DỰNG & REEL',
+        navAbout: 'HỒ SƠ CV',
+        gridView: 'LƯỚI',
+        boardView: 'BẢNG',
+        themeLight: 'SÁNG',
+        themeDark: 'TỐI',
+        boardTitle: 'Hồ Sơ Sản Phẩm · Nguyễn Quốc Bảo',
+        boardYear: 'Video Editor & Video Grapher · 2025–2026',
+        chalkEnvelope: 'Liên hệ!',
+        gridSubtitle: 'KHO LƯU TRỮ SẢN PHẨM',
+        gridTitle: 'Tất cả Video & Hồ sơ',
+        resetLayout: 'XẾP LẠI',
+        bottomTip: 'Kéo Polaroid & kính lúp · Bấm ghim để nối dây · Bấm ảnh để xem video',
+        allFilter: 'TẤT CẢ',
+        filterFilm: 'PHIM NGẮN',
+        filterCommercial: 'QUAY DỰNG & REEL',
+        filterProfile: 'HỒ SƠ CV',
+        clickToPlay: 'Xem chi tiết',
+        openProfileHint: 'Xem & Tải CV',
+        viewedBadge: 'ĐÃ XEM',
+        newBadge: 'MỚI',
+        watchFilmTab: 'Xem Phim Chính',
+        watchBtsTab: 'Xem Video BTS',
+        watchTrailerTab: 'Xem Trailer',
+        openOnYoutube: 'Mở trên YouTube ↗',
+        openOnTiktok: 'Mở trên TikTok ↗',
+        openTiktokChannel: 'Mở kênh @benatar.films ↗',
+        openOnFacebook: 'Mở Facebook Reel ↗',
+        reloadThumbs: 'Tải lại thumbnail',
+        customThumbTip: 'Đổi ảnh bìa từ máy',
+        btsGalleryTitle: 'Hình ảnh Hậu trường & Khung hình dự án (Bấm để phóng to)',
+        roleSectionTitle: 'Vai trò đảm nhận & Chi tiết dự án',
+        productionInfo: 'Thông tin sản xuất',
+        toolsUsed: 'Công cụ & Quy trình',
+        downloadCv: 'Mở / Tải CV (Google Drive)',
+        downloadLocalCv: 'Tải bản tóm tắt CV',
+        printPdf: 'Xuất PDF / In',
+        drivePreviewTitle: 'Xem trực tiếp thư mục CV trên Google Drive',
+        drivePreviewHint: 'Nếu khung xem trước không hiện tệp, vui lòng bấm nút "Mở / Tải CV (Google Drive)" ở trên.',
+        cvProjectsTitle: 'Dự án tiêu biểu đã thực hiện',
+        cvSkillsTitle: 'Năng lực chuyên môn',
+        fbFallbackHint: 'Nếu trình duyệt chặn nhúng Facebook, hãy bấm "Mở Facebook Reel ↗" để xem đầy đủ.',
+        timelineBreakdownTitle: 'Cấu trúc Timeline Dựng Event',
+        contactKicker: 'THÔNG TIN LIÊN HỆ',
+        contactTitle: 'Nguyễn Quốc Bảo · Kết Nối Trực Tiếp',
+        openFbBtn: 'Mở Facebook ↗',
+        sendMailBtn: 'Gửi Mail',
+        callNowBtn: 'Gọi ngay',
+        phoneLabel: 'Số điện thoại / Zalo',
+        copyBtn: 'SAO CHÉP',
+        toastCopied: 'Đã sao chép vào bộ nhớ tạm!',
+        toastLinkStart: 'Đang chọn đinh ghim — bấm ghim khác để nối/gỡ dây đỏ',
+        toastLinked: 'Đã nối dây đỏ giữa 2 hồ sơ!',
+        toastUnlinked: 'Đã gỡ sợi dây đỏ!',
+        toastReset: 'Đã xếp lại bảng phấn về bố cục chuẩn!',
+        toastThumbUpdated: 'Đã cập nhật ảnh bìa lên bảng phấn!'
+      },
+      en: {
+        roleSubtitle: 'Video Editor & Video Grapher',
+        viewedLabel: 'Viewed:',
+        navAll: 'FULL BOARD',
+        navFilms: 'SHORT FILMS',
+        navCommercial: 'SHOOT & REELS',
+        navAbout: 'CV PROFILE',
+        gridView: 'GRID',
+        boardView: 'BOARD',
+        themeLight: 'LIGHT',
+        themeDark: 'DARK',
+        boardTitle: 'Portfolio Board · Nguyễn Quốc Bảo',
+        boardYear: 'Video Editor & Video Grapher · 2025–2026',
+        chalkEnvelope: 'Contact!',
+        gridSubtitle: 'PRODUCTION ARCHIVE',
+        gridTitle: 'All Video Works & CV',
+        resetLayout: 'RESET',
+        bottomTip: 'Drag Polaroids & loupe · Click pins to string · Click photo to watch',
+        allFilter: 'ALL',
+        filterFilm: 'SHORT FILMS',
+        filterCommercial: 'SHOOT & REELS',
+        filterProfile: 'CV PROFILE',
+        clickToPlay: 'Watch & Details',
+        openProfileHint: 'View & Download CV',
+        viewedBadge: 'VIEWED',
+        newBadge: 'NEW',
+        watchFilmTab: 'Main Film',
+        watchBtsTab: 'BTS Video',
+        watchTrailerTab: 'Trailer',
+        openOnYoutube: 'Open on YouTube ↗',
+        openOnTiktok: 'Watch on TikTok ↗',
+        openTiktokChannel: 'Open @benatar.films ↗',
+        openOnFacebook: 'Open Facebook Reel ↗',
+        reloadThumbs: 'Reload Thumbnails',
+        customThumbTip: 'Upload custom cover',
+        btsGalleryTitle: 'Behind The Scenes & Project Stills (Click to zoom)',
+        roleSectionTitle: 'Roles & Project Breakdown',
+        productionInfo: 'Production Credits',
+        toolsUsed: 'Tools & Workflow',
+        downloadCv: 'Open / Download CV (Google Drive)',
+        downloadLocalCv: 'Download CV Summary',
+        printPdf: 'Export PDF / Print',
+        drivePreviewTitle: 'Live Google Drive CV Folder Preview',
+        drivePreviewHint: 'If the preview is restricted by browser settings, use "Open / Download CV (Google Drive)" above.',
+        cvProjectsTitle: 'Featured Production Credits',
+        cvSkillsTitle: 'Core Capabilities',
+        fbFallbackHint: 'If your browser blocks embedded Facebook players, click "Open Facebook Reel ↗" to watch.',
+        timelineBreakdownTitle: 'Event Editing Timeline Architecture',
+        contactKicker: 'DIRECT CONTACT',
+        contactTitle: 'Nguyễn Quốc Bảo · Connect Directly',
+        openFbBtn: 'Open Facebook ↗',
+        sendMailBtn: 'Email Me',
+        callNowBtn: 'Call Now',
+        phoneLabel: 'Phone / Zalo',
+        copyBtn: 'COPY',
+        toastCopied: 'Copied to clipboard!',
+        toastLinkStart: 'Pin selected — click another pin to connect or disconnect',
+        toastLinked: 'Connected with red string!',
+        toastUnlinked: 'Removed red string!',
+        toastReset: 'Chalkboard layout restored!',
+        toastThumbUpdated: 'Updated cover thumbnail on the board!'
+      }
+    };
+
+    /* ========================================================================
+       2. PORTFOLIO DATA (ALL REAL USER PROJECTS & CV)
+       ======================================================================== */
+    const INITIAL_ITEMS = [
+      {
+        id: 'hub_profile',
+        isCenterHub: true,
+        category: 'profile',
+        code: 'CV · PRO',
+        x: 590, y: 298, w: 224, rot: -4.5,
+        avatarUrl: CV_AVATAR_URL,
+        cvDriveUrl: CV_DRIVE_URL,
+        cvDriveEmbedUrl: CV_DRIVE_EMBED_URL,
+        dateText: { vi: 'Xem & Tải CV', en: 'View & Download CV' },
+        title: { vi: 'Nguyễn Quốc Bảo', en: 'Nguyễn Quốc Bảo' },
+        subtitle: { vi: 'Video Editor & Video Grapher · TP.HCM', en: 'Video Editor & Video Grapher · HCMC' },
+        details: {
+          vi: {
+            bio: 'Video Editor & Video Grapher chuyên dựng phim ngắn điện ảnh, quay/dựng/chỉnh màu sản phẩm thương mại, Event Recap và quản lý dữ liệu trường quay (DIT / Editor On-Set / BTS). Tham gia nhiều dự án thực tế cùng Benatar Entertainment & D42 Film, trong đó phim ngắn "Người Nuôi Diều" đạt Giải Nữ diễn viên xuất sắc nhất & Đề cử Phim ngắn xuất sắc nhất giải Báo Thanh Niên.',
+            roles: [
+              'Offline & Online Editing: Narrative Short Film, Event Recap, TikTok/Reels 9:16',
+              'Videography & Color Grading: Quay hình, xử lý Log/Rec.709 và định hình mood phim',
+              'On-Set Workflow: DIT sao lưu kiểm dữ liệu đa thẻ, dựng nháp On-Set & quay dựng BTS'
+            ],
+            tools: ['Premiere Pro', 'DaVinci Resolve', 'After Effects', 'On-Set DIT', 'Sony / Cinema Camera'],
+            credits: [
+              { k: 'Vị trí', v: 'Video Editor & Video Grapher' },
+              { k: 'Gmail', v: 'quocbao291200@gmail.com' },
+              { k: 'Số điện thoại', v: '0356502101' },
+              { k: 'Facebook', v: 'facebook.com' },
+              { k: 'Thành tích', v: 'Phim "Người Nuôi Diều" — Giải Báo Thanh Niên' }
+            ]
+          },
+          en: {
+            bio: 'Video Editor & Video Grapher specializing in narrative short films, shoot-edit-color commercial pieces, event recaps, and on-set post workflows (DIT / On-Set Editor / BTS). Credited across productions with Benatar Entertainment & D42 Film, including "Người Nuôi Diều" — Winner of Best Actress & Nominated for Best Short Film at Thanh Niên Newspaper Awards.',
+            roles: [
+              'Offline & Online Editing: Narrative Short Films, Event Recaps, 9:16 TikTok/Reels',
+              'Videography & Color Grading: Camera operation, Log-to-Rec.709 grading & cinematic look dev',
+              'On-Set Workflow: DIT checksum backups, On-Set assembly editing & BTS coverage'
+            ],
+            tools: ['Premiere Pro', 'DaVinci Resolve', 'After Effects', 'On-Set DIT', 'Cinema Camera'],
+            credits: [
+              { k: 'Role', v: 'Video Editor & Video Grapher' },
+              { k: 'Gmail', v: 'quocbao291200@gmail.com' },
+              { k: 'Phone', v: '0356502101' },
+              { k: 'Facebook', v: 'facebook.com' },
+              { k: 'Recognition', v: '"Người Nuôi Diều" — Thanh Niên Awards' }
+            ]
+          }
+        }
+      },
+      {
+        id: 'proj_shoot_edit_color_1',
+        category: 'commercial',
+        code: 'SHOOT · COLOR',
+        x: 224, y: 108, w: 204, rot: 4.5,
+        duration: 'HD · 16:9',
+        youtubeId: '4QpeI5l4v40',
+        youtubeUrl: 'https://youtu.be/4QpeI5l4v40',
+        thumbnailUrl: 'https://img.youtube.com/vi/4QpeI5l4v40/hqdefault.jpg',
+        thumbnailFallback: 'https://img.youtube.com/vi/4QpeI5l4v40/mqdefault.jpg',
+        roleTags: { vi: ['Quay phim', 'Editor', 'Colorist'], en: ['Videographer', 'Editor', 'Colorist'] },
+        dateText: { vi: 'Quay · Dựng · Màu #1', en: 'Shoot · Edit · Color #1' },
+        title: { vi: 'Dự Án Quay · Dựng · Chỉnh Màu #1', en: 'Shoot · Edit · Color Project #1' },
+        subtitle: { vi: 'Full Production · Quay phim, Dựng & Chỉnh màu', en: 'Full Production · Cinematography, Edit & Grading' },
+        btsImages: [
+          { url: 'https://img.youtube.com/vi/4QpeI5l4v40/maxresdefault.jpg', fallback: 'https://img.youtube.com/vi/4QpeI5l4v40/hqdefault.jpg', caption: { vi: 'Khung hình chính — Tông màu hoàn thiện', en: 'Hero Frame — Final Color Grade' } },
+          { url: 'https://img.youtube.com/vi/4QpeI5l4v40/1.jpg', fallback: 'https://img.youtube.com/vi/4QpeI5l4v40/hqdefault.jpg', caption: { vi: 'Góc quay bố cục & ánh sáng cảnh 1', en: 'Scene 1 Framing & Lighting' } },
+          { url: 'https://img.youtube.com/vi/4QpeI5l4v40/2.jpg', fallback: 'https://img.youtube.com/vi/4QpeI5l4v40/hqdefault.jpg', caption: { vi: 'Nhịp cắt chuyển cảnh & chuyển động máy', en: 'Cutting Rhythm & Camera Motion' } },
+          { url: 'https://img.youtube.com/vi/4QpeI5l4v40/3.jpg', fallback: 'https://img.youtube.com/vi/4QpeI5l4v40/hqdefault.jpg', caption: { vi: 'Kiểm soát tương phản & sắc độ da', en: 'Contrast & Skin-Tone Balance' } }
+        ],
+        details: {
+          vi: {
+            bio: 'Sản phẩm tự tay đảm nhận trọn gói cả 3 khâu từ tiền kỳ bấm máy (Videographer), dựng nhịp phim (Editor) đến chỉnh màu hoàn thiện (Color Grading) để giữ trọn vẹn ngôn ngữ thị giác đồng nhất.',
+            roles: [
+              'Quay phim (Videographer): Thiết lập bố cục, kiểm soát ánh sáng hiện trường và chuyển động máy mượt.',
+              'Dựng phim (Editor): Xây dựng cấu trúc mạch hình, cắt dựng theo tiết tấu nhạc và xử lý âm thanh.',
+              'Chỉnh màu (Colorist): Cân bằng exposure, khớp màu giữa các góc máy và tạo màu phim giàu cảm xúc.'
+            ],
+            tools: ['Premiere Pro', 'DaVinci Resolve', 'Color Grading', 'Videography'],
+            credits: [
+              { k: 'Vai trò', v: 'Quay phim · Dựng phim · Chỉnh màu' },
+              { k: 'Nền tảng', v: 'YouTube (youtu.be/4QpeI5l4v40)' },
+              { k: 'Quy trình', v: 'One-man Crew / Full Post-Production' }
+            ]
+          },
+          en: {
+            bio: 'End-to-end visual production handled solo across cinematography, editing, and color grading to preserve a unified creative look from lens to final master.',
+            roles: [
+              'Videographer: Framing, on-location lighting control, and intentional camera movement.',
+              'Editor: Story pacing, rhythmic music-driven cuts, and clean sound polish.',
+              'Colorist: Exposure balancing, shot matching, and cohesive cinematic grading.'
+            ],
+            tools: ['Premiere Pro', 'DaVinci Resolve', 'Color Grading', 'Videography'],
+            credits: [
+              { k: 'Role', v: 'Videographer · Editor · Colorist' },
+              { k: 'Platform', v: 'YouTube (youtu.be/4QpeI5l4v40)' },
+              { k: 'Pipeline', v: 'End-to-End Shoot to Grade' }
+            ]
+          }
+        }
+      },
+      {
+        id: 'short_choba',
+        category: 'film',
+        code: 'SHORT FILM',
+        x: 68, y: 312, w: 222, rot: -6.5,
+        duration: '14:29',
+        youtubeId: 'rvViyzQ-PuA',
+        youtubeUrl: 'https://www.youtube.com/watch?v=rvViyzQ-PuA',
+        btsYoutubeId: 'WcJefeln7jQ',
+        btsLabelKey: 'watchBtsTab',
+        thumbnailUrl: 'https://img.youtube.com/vi/rvViyzQ-PuA/hqdefault.jpg',
+        thumbnailFallback: 'https://img.youtube.com/vi/rvViyzQ-PuA/mqdefault.jpg',
+        roleTags: { vi: ['BTS', 'Editor'], en: ['BTS', 'Editor'] },
+        dateText: { vi: 'Phim ngắn · Cho Ba', en: 'Short Film · Cho Ba' },
+        title: { vi: 'Phim Ngắn "CHO BA"', en: 'Short Film "CHO BA"' },
+        subtitle: { vi: 'Benatar Entertainment · BTS & Editor', en: 'Benatar Entertainment · BTS & Editor' },
+        btsImages: [
+          { url: 'https://img.youtube.com/vi/WcJefeln7jQ/hqdefault.jpg', fallback: 'https://img.youtube.com/vi/rvViyzQ-PuA/hqdefault.jpg', caption: { vi: 'Hậu trường [BTS] — Câu chuyện sau màn ảnh "Cho Ba"', en: 'Official BTS — Behind the Scenes of "Cho Ba"' } },
+          { url: 'https://img.youtube.com/vi/WcJefeln7jQ/1.jpg', fallback: 'https://img.youtube.com/vi/rvViyzQ-PuA/1.jpg', caption: { vi: 'Ghi hình hậu trường ekip trên phim trường', en: 'On-set crew documentation' } },
+          { url: 'https://img.youtube.com/vi/WcJefeln7jQ/2.jpg', fallback: 'https://img.youtube.com/vi/rvViyzQ-PuA/2.jpg', caption: { vi: 'Khoảnh khắc diễn xuất & chỉ đạo hiện trường', en: 'Directing & performance moment on set' } },
+          { url: 'https://img.youtube.com/vi/rvViyzQ-PuA/3.jpg', fallback: 'https://img.youtube.com/vi/rvViyzQ-PuA/hqdefault.jpg', caption: { vi: 'Khung hình phim hoàn thiện sau dựng', en: 'Final edited film frame' } }
+        ],
+        details: {
+          vi: {
+            bio: 'Phim ngắn tâm lý gia đình giàu cảm xúc do Benatar Entertainment sản xuất. Tham gia trực tiếp từ trường quay với vai trò ghi hình hậu trường (BTS) và đảm nhận dựng phim (Editor) kể trọn vẹn mạch cảm xúc tình cha con.',
+            roles: [
+              'Editor: Dựng mạch truyện phim ngắn 14:29, xử lý nhịp tâm lý lắng đọng, đồng bộ thoại và cao trào cảm xúc.',
+              'Behind The Scenes (BTS): Ghi lại không khí làm việc chân thực của đoàn phim, diễn viên và dựng video hậu trường chính thức.'
+            ],
+            tools: ['Premiere Pro', 'Narrative Editing', 'BTS Filming', 'Sound Sync'],
+            credits: [
+              { k: 'Đơn vị sản xuất', v: 'Benatar Entertainment' },
+              { k: 'Vai trò của tôi', v: 'Behind The Scenes (BTS) · Editor' },
+              { k: 'Thời lượng', v: '14 phút 29 giây (+ Video BTS 02:16)' }
+            ]
+          },
+          en: {
+            bio: 'Heartfelt family drama short film produced by Benatar Entertainment. Covered on-set Behind The Scenes filmmaking and edited the narrative cut to bring out the emotional bond between father and child.',
+            roles: [
+              'Editor: Assembled and refined the 14:29 narrative cut, pacing intimate dialogue and emotional climaxes.',
+              'Behind The Scenes (BTS): Captured authentic crew & cast moments and edited the official BTS featurette.'
+            ],
+            tools: ['Premiere Pro', 'Narrative Editing', 'BTS Filming', 'Sound Sync'],
+            credits: [
+              { k: 'Production', v: 'Benatar Entertainment' },
+              { k: 'My Roles', v: 'Behind The Scenes (BTS) · Editor' },
+              { k: 'Runtime', v: '14m 29s (+ 02m 16s Official BTS)' }
+            ]
+          }
+        }
+      },
+      {
+        id: 'tiktok_benatar',
+        category: 'commercial',
+        code: 'TIKTOK · 9:16',
+        x: 334, y: 344, w: 208, rot: 2.5,
+        duration: '3 CLIPS · 9:16',
+        tiktokChannelUrl: 'https://www.tiktok.com/@benatar.films',
+        roleTags: { vi: ['Quay phim', 'Editor'], en: ['Videographer', 'Editor'] },
+        tiktokVideos: [
+          {
+            id: '7702732713752546581',
+            url: 'https://www.tiktok.com/@benatar.films/video/7702732713752546581',
+            accent: 'from-cyan-950 via-slate-900 to-rose-950',
+            title: { vi: 'Clip #01 · @benatar.films', en: 'Clip #01 · @benatar.films' }
+          },
+          {
+            id: '7692376354553154836',
+            url: 'https://www.tiktok.com/@benatar.films/video/7692376354553154836',
+            accent: 'from-indigo-950 via-neutral-900 to-amber-950',
+            title: { vi: 'Clip #02 · @benatar.films', en: 'Clip #02 · @benatar.films' }
+          },
+          {
+            id: '7696863926314601748',
+            url: 'https://www.tiktok.com/@benatar.films/video/7696863926314601748',
+            accent: 'from-emerald-950 via-zinc-900 to-red-950',
+            title: { vi: 'Clip #03 · @benatar.films', en: 'Clip #03 · @benatar.films' }
+          }
+        ],
+        dateText: { vi: '@benatar.films · TikTok', en: '@benatar.films · TikTok' },
+        title: { vi: 'Kênh TikTok @benatar.films', en: 'TikTok Channel @benatar.films' },
+        subtitle: { vi: 'Quay & Dựng Short-Form 9:16', en: 'Shoot & Edit 9:16 Short-Form' },
+        details: {
+          vi: {
+            bio: 'Kênh TikTok chính thức của công ty Benatar Films nơi tôi trực tiếp đảm nhận quay hình và dựng phim cho các chuỗi video ngắn 9:16 (phim ngắn mini, hậu trường và nội dung kể chuyện bắt nhịp nhanh).',
+            roles: [
+              'Quay phim (Videographer): Quay khung hình dọc 9:16, tận dụng ánh sáng tự nhiên & góc máy cận giàu cảm xúc.',
+              'Dựng phim (Editor): Giữ chân người xem trong 3 giây đầu, cắt dựng gọn gàng, phụ đề & hiệu ứng âm thanh chuẩn TikTok.'
+            ],
+            tools: ['Premiere Pro', 'Vertical 9:16 Framing', 'Sound Design', 'Fast-Paced Retention Edit'],
+            credits: [
+              { k: 'Kênh TikTok', v: '@benatar.films' },
+              { k: 'Vai trò của tôi', v: 'Quay phim & Dựng phim (Shoot & Edit)' },
+              { k: 'Số clip tiêu biểu', v: '3 video nhúng trực tiếp bên trên' }
+            ]
+          },
+          en: {
+            bio: 'Official TikTok channel for Benatar Films where I shot and edited 9:16 vertical short-form stories, mini-dramas, and engaging behind-the-scenes clips.',
+            roles: [
+              'Videographer: Vertical 9:16 camera operation with expressive framing and quick turnaround setups.',
+              'Editor: Hook-driven 3-second intros, punchy pacing, captions, and sound effects tailored for TikTok.'
+            ],
+            tools: ['Premiere Pro', 'Vertical 9:16 Framing', 'Sound Design', 'Retention Editing'],
+            credits: [
+              { k: 'Channel', v: '@benatar.films' },
+              { k: 'My Role', v: 'Shoot & Edit (Videographer & Editor)' },
+              { k: 'Featured Clips', v: '3 playable embedded videos above' }
+            ]
+          }
+        }
+      },
+      {
+        id: 'short_notlang',
+        category: 'film',
+        code: 'SHORT FILM',
+        x: 170, y: 546, w: 236, rot: -2,
+        duration: '35:47',
+        youtubeId: '-MIeX4XBJ94',
+        youtubeStart: 20,
+        youtubeUrl: 'https://www.youtube.com/watch?v=-MIeX4XBJ94&t=20s',
+        btsYoutubeId: 'RZHH5unKunA',
+        btsLabelKey: 'watchBtsTab',
+        thumbnailUrl: 'https://img.youtube.com/vi/-MIeX4XBJ94/hqdefault.jpg',
+        thumbnailFallback: 'https://img.youtube.com/vi/-MIeX4XBJ94/mqdefault.jpg',
+        roleTags: { vi: ['DIT', 'Behind The Scenes', 'Editor'], en: ['DIT', 'Behind The Scenes', 'Editor'] },
+        dateText: { vi: 'Phim ngắn · Nốt Lặng', en: 'Short Film · Nốt Lặng' },
+        title: { vi: 'Phim Ngắn "NỐT LẶNG"', en: 'Short Film "NỐT LẶNG"' },
+        subtitle: { vi: 'Benatar Entertainment · DIT · BTS · Editor', en: 'Benatar Entertainment · DIT · BTS · Editor' },
+        btsImages: [
+          { url: 'https://img.youtube.com/vi/RZHH5unKunA/hqdefault.jpg', fallback: 'https://img.youtube.com/vi/-MIeX4XBJ94/hqdefault.jpg', caption: { vi: 'Hậu trường [BTS] — Phim ngắn "Nốt Lặng"', en: 'Official BTS — Short Film "Nốt Lặng"' } },
+          { url: 'https://img.youtube.com/vi/RZHH5unKunA/1.jpg', fallback: 'https://img.youtube.com/vi/-MIeX4XBJ94/1.jpg', caption: { vi: 'DIT & kiểm tra dữ liệu thẻ nhớ tại phim trường', en: 'On-set DIT & footage verification' } },
+          { url: 'https://img.youtube.com/vi/RZHH5unKunA/2.jpg', fallback: 'https://img.youtube.com/vi/-MIeX4XBJ94/2.jpg', caption: { vi: 'Ekip chuẩn bị góc máy cho phân đoạn tâm lý', en: 'Crew setting up camera for dramatic scene' } },
+          { url: 'https://img.youtube.com/vi/-MIeX4XBJ94/3.jpg', fallback: 'https://img.youtube.com/vi/-MIeX4XBJ94/hqdefault.jpg', caption: { vi: 'Khung hình hoàn thiện trong bản phim chính thức', en: 'Final frame from the released film' } }
+        ],
+        details: {
+          vi: {
+            bio: 'Dự án phim ngắn trọng điểm của Benatar Entertainment với thời lượng dài gần 36 phút. Tôi đồng hành xuyên suốt từ giai đoạn quay phim với vai trò DIT & Behind The Scenes cho đến khâu hậu kỳ dựng bản phim hoàn chỉnh.',
+            roles: [
+              'DIT (Digital Imaging Technician): Quản lý, sao lưu an toàn dữ liệu thẻ nhớ theo từng ngày quay, kiểm soát lỗi file & đồng bộ âm thanh cho hậu kỳ.',
+              'Behind The Scenes (BTS): Bám sát đoàn phim ghi lại trọn vẹn quá trình sản xuất và thực hiện video hậu trường chính thức.',
+              'Editor: Tổ chức footage khối lượng lớn, dựng tuyến truyện cảm xúc chặt chẽ, kiểm soát nhịp độ và phối hợp hoàn thiện âm thanh / màu sắc.'
+            ],
+            tools: ['Premiere Pro', 'On-Set DIT Backup', 'Multi-Track Audio Sync', 'BTS Production'],
+            credits: [
+              { k: 'Đơn vị sản xuất', v: 'Benatar Entertainment' },
+              { k: 'Vai trò của tôi', v: 'DIT · Behind The Scenes · Editor' },
+              { k: 'Thời lượng', v: '35 phút 47 giây (+ Video BTS 05:36)' }
+            ]
+          },
+          en: {
+            bio: 'Flagship 36-minute narrative short film by Benatar Entertainment. Supported the production end-to-end as on-set DIT and BTS videographer before leading the offline/online edit.',
+            roles: [
+              'DIT (Digital Imaging Technician): Managed multi-card offloading, checksum backups, footage logs, and audio sync prep on set.',
+              'Behind The Scenes (BTS): Documented production moments across set days and cut the official BTS featurette.',
+              'Editor: Structured extensive raw footage into an emotionally resonant narrative edit.'
+            ],
+            tools: ['Premiere Pro', 'On-Set DIT Backup', 'Audio Sync', 'BTS Production'],
+            credits: [
+              { k: 'Production', v: 'Benatar Entertainment' },
+              { k: 'My Roles', v: 'DIT · Behind The Scenes · Editor' },
+              { k: 'Runtime', v: '35m 47s (+ 05m 36s Official BTS)' }
+            ]
+          }
+        }
+      },
+      {
+        id: 'short_nguoinuoidieu',
+        category: 'film',
+        code: 'AWARD FILM',
+        x: 912, y: 112, w: 230, rot: -6,
+        duration: '29:52',
+        youtubeId: '16fV6_cCTKE',
+        youtubeUrl: 'https://www.youtube.com/watch?v=16fV6_cCTKE',
+        btsYoutubeId: 'wv7sKHAqSu8',
+        btsLabelKey: 'watchTrailerTab',
+        thumbnailUrl: 'https://img.youtube.com/vi/16fV6_cCTKE/hqdefault.jpg',
+        thumbnailFallback: 'https://img.youtube.com/vi/16fV6_cCTKE/mqdefault.jpg',
+        awardBadge: { vi: '🏆 GIẢI BÁO THANH NIÊN', en: '🏆 THANH NIÊN AWARD' },
+        awardHighlight: {
+          vi: 'Đạt giải Nữ diễn viên xuất sắc nhất & Đề cử Phim ngắn xuất sắc nhất — Cuộc thi Phim ngắn Vietnamese (Báo Thanh Niên)',
+          en: 'Winner of Best Actress & Nominated for Best Short Film — Vietnamese Short Film Competition (Thanh Niên Newspaper)'
+        },
+        roleTags: { vi: ['Editor On-Set'], en: ['Editor On-Set'] },
+        dateText: { vi: 'Phim ngắn · Người Nuôi Diều', en: 'Short Film · Người Nuôi Diều' },
+        title: { vi: 'Phim Ngắn "NGƯỜI NUÔI DIỀU"', en: 'Short Film "NGƯỜI NUÔI DIỀU"' },
+        subtitle: { vi: 'D42 Film × Benatar Film · Editor On-Set', en: 'D42 Film × Benatar Film · Editor On-Set' },
+        btsImages: [
+          { url: 'https://img.youtube.com/vi/16fV6_cCTKE/hqdefault.jpg', fallback: 'https://img.youtube.com/vi/wv7sKHAqSu8/hqdefault.jpg', caption: { vi: 'Khung hình chính — Phim ngắn "Người Nuôi Diều"', en: 'Hero Frame — Short Film "Người Nuôi Diều"' } },
+          { url: 'https://img.youtube.com/vi/wv7sKHAqSu8/hqdefault.jpg', fallback: 'https://img.youtube.com/vi/16fV6_cCTKE/1.jpg', caption: { vi: 'Trailer chính thức — D42 Film × Benatar Film', en: 'Official Trailer — D42 Film × Benatar Film' } },
+          { url: 'https://img.youtube.com/vi/16fV6_cCTKE/2.jpg', fallback: 'https://img.youtube.com/vi/16fV6_cCTKE/hqdefault.jpg', caption: { vi: 'Kiểm tra nối cảnh (continuity) ngay tại hiện trường', en: 'On-set continuity & assembly check' } },
+          { url: 'https://img.youtube.com/vi/16fV6_cCTKE/3.jpg', fallback: 'https://img.youtube.com/vi/16fV6_cCTKE/hqdefault.jpg', caption: { vi: 'Phân đoạn cảm xúc nổi bật trong phim', en: 'Key dramatic sequence in the film' } }
+        ],
+        details: {
+          vi: {
+            bio: 'Phim ngắn "Người Nuôi Diều" (D42 Film × Benatar Film) — tác phẩm xuất sắc giành Giải Nữ diễn viên xuất sắc nhất và nhận Đề cử Phim ngắn xuất sắc nhất tại giải thưởng phim ngắn Báo Thanh Niên. Tôi đảm nhận vai trò Editor On-Set trực tiếp trên phim trường.',
+            roles: [
+              'Editor On-Set: Dựng nháp (rough assembly) ngay tại hiện trường song song tiến độ quay, giúp Đạo diễn & DOP kiểm tra rắc-co (continuity), nhịp diễn xuất và bổ sung góc máy kịp thời trước khi chuyển bối cảnh.',
+              'Quản lý tổ chức scene/take rõ ràng để bàn giao mượt mà cho giai đoạn hậu kỳ hoàn thiện.'
+            ],
+            tools: ['Premiere Pro', 'On-Set Assembly', 'Continuity Checking', 'Fast Proxy Workflow'],
+            credits: [
+              { k: 'Đơn vị sản xuất', v: 'D42 Film × Benatar Film' },
+              { k: 'Vai trò của tôi', v: 'Editor On-Set' },
+              { k: 'Thành tích', v: '🏆 Giải Nữ diễn viên xuất sắc nhất & Đề cử Phim ngắn xuất sắc nhất (Báo Thanh Niên)' }
+            ]
+          },
+          en: {
+            bio: 'Short film "Người Nuôi Diều" (D42 Film × Benatar Film) — Winner of Best Actress and Nominee for Best Short Film at the Thanh Niên Newspaper Vietnamese Short Film Awards. Served as On-Set Editor throughout principal photography.',
+            roles: [
+              'On-Set Editor: Built live rough assemblies on location alongside shooting so the Director and DOP could verify continuity, pacing, and coverage before wrapping each set.',
+              'Organized scene/take bins cleanly for seamless handoff into final post-production.'
+            ],
+            tools: ['Premiere Pro', 'On-Set Assembly', 'Continuity Checking', 'Fast Proxy Workflow'],
+            credits: [
+              { k: 'Production', v: 'D42 Film × Benatar Film' },
+              { k: 'My Role', v: 'Editor On-Set' },
+              { k: 'Awards', v: '🏆 Best Actress Winner & Best Short Film Nominee (Thanh Niên Awards)' }
+            ]
+          }
+        }
+      },
+      {
+        id: 'proj_shoot_edit_color_2',
+        category: 'commercial',
+        code: 'SHOOT · COLOR',
+        x: 1002, y: 360, w: 238, rot: 2.2,
+        duration: 'HD · 16:9',
+        youtubeId: '3G2WyNdbWdw',
+        youtubeUrl: 'https://youtu.be/3G2WyNdbWdw',
+        thumbnailUrl: 'https://img.youtube.com/vi/3G2WyNdbWdw/hqdefault.jpg',
+        thumbnailFallback: 'https://img.youtube.com/vi/3G2WyNdbWdw/mqdefault.jpg',
+        roleTags: { vi: ['Quay phim', 'Editor', 'Colorist'], en: ['Videographer', 'Editor', 'Colorist'] },
+        dateText: { vi: 'Quay · Dựng · Màu #2', en: 'Shoot · Edit · Color #2' },
+        title: { vi: 'Dự Án Quay · Dựng · Chỉnh Màu #2', en: 'Shoot · Edit · Color Project #2' },
+        subtitle: { vi: 'Full Production · Quay phim, Dựng & Chỉnh màu', en: 'Full Production · Cinematography, Edit & Grading' },
+        btsImages: [
+          { url: 'https://img.youtube.com/vi/3G2WyNdbWdw/maxresdefault.jpg', fallback: 'https://img.youtube.com/vi/3G2WyNdbWdw/hqdefault.jpg', caption: { vi: 'Khung hình chính — Bản chỉnh màu hoàn thiện', en: 'Hero Frame — Final Graded Master' } },
+          { url: 'https://img.youtube.com/vi/3G2WyNdbWdw/1.jpg', fallback: 'https://img.youtube.com/vi/3G2WyNdbWdw/hqdefault.jpg', caption: { vi: 'Bố cục ánh sáng & chiều sâu khung hình', en: 'Lighting Composition & Depth' } },
+          { url: 'https://img.youtube.com/vi/3G2WyNdbWdw/2.jpg', fallback: 'https://img.youtube.com/vi/3G2WyNdbWdw/hqdefault.jpg', caption: { vi: 'Chuyển cảnh & tiết tấu dựng hình', en: 'Transitions & Editorial Pacing' } },
+          { url: 'https://img.youtube.com/vi/3G2WyNdbWdw/3.jpg', fallback: 'https://img.youtube.com/vi/3G2WyNdbWdw/hqdefault.jpg', caption: { vi: 'Sắc độ & mood màu điện ảnh', en: 'Cinematic Palette & Mood' } }
+        ],
+        details: {
+          vi: {
+            bio: 'Dự án video thứ hai tôi trực tiếp thực hiện trọn vẹn từ khâu bấm máy quay phim, dựng mạch truyện cho tới thiết kế bảng màu (Color Grading), thể hiện phong cách hình ảnh tinh tế và giàu chiều sâu.',
+            roles: [
+              'Quay phim (Videographer): Chọn góc máy điện ảnh, kiểm soát tiêu cự và ánh sáng tạo chiều sâu khung hình.',
+              'Dựng phim (Editor): Sắp xếp nhịp hình cuốn hút, cắt dựng mượt mà ăn khớp âm nhạc.',
+              'Chỉnh màu (Colorist): Định hình bảng màu đặc trưng, tinh chỉnh vùng sáng/tối và cân bằng sắc độ đồng nhất.'
+            ],
+            tools: ['Premiere Pro', 'DaVinci Resolve', 'Color Grading', 'Videography'],
+            credits: [
+              { k: 'Vai trò', v: 'Quay phim · Dựng phim · Chỉnh màu' },
+              { k: 'Nền tảng', v: 'YouTube (youtu.be/3G2WyNdbWdw)' },
+              { k: 'Quy trình', v: 'Quay hình · Dựng phim · Chỉnh màu trọn gói' }
+            ]
+          },
+          en: {
+            bio: 'Second full-cycle video project where I took charge of cinematography, editing, and color grading—delivering a cohesive cinematic look with controlled pacing and mood.',
+            roles: [
+              'Videographer: Crafted cinematic framing, lens choices, and depth-rich lighting.',
+              'Editor: Built an engaging visual flow with smooth, rhythm-aligned transitions.',
+              'Colorist: Designed the signature look, tonal contrast, and shot-to-shot consistency.'
+            ],
+            tools: ['Premiere Pro', 'DaVinci Resolve', 'Color Grading', 'Videography'],
+            credits: [
+              { k: 'Role', v: 'Videographer · Editor · Colorist' },
+              { k: 'Platform', v: 'YouTube (youtu.be/3G2WyNdbWdw)' },
+              { k: 'Pipeline', v: 'Full Shoot · Edit · Color Grading' }
+            ]
+          }
+        }
+      },
+      {
+        id: 'event_breakdown',
+        category: 'commercial',
+        code: 'TIMELINE · REEL',
+        x: 786, y: 534, w: 218, rot: 5.5,
+        duration: 'FB REEL',
+        facebookReelUrl: 'https://www.facebook.com/reel/1007768658506316',
+        roleTags: { vi: ['Event Editor', 'Timeline Breakdown'], en: ['Event Editor', 'Timeline Breakdown'] },
+        dateText: { vi: 'Breakdown Timeline Event', en: 'Event Timeline Breakdown' },
+        title: { vi: 'Breakdown Timeline Dựng Event', en: 'Event Editing Timeline Breakdown' },
+        subtitle: { vi: 'Facebook Reel · Phân tích đa lớp V1–V4 / A1–A2', en: 'Facebook Reel · Multi-Track V1–V4 / A1–A2 Architecture' },
+        timelineTracks: [
+          { id: 'V4', color: '#f59e0b', label: { vi: 'Color Grade & Adjustment LUT', en: 'Color Grade & Adjustment LUT' }, desc: { vi: 'Lớp màu tổng thể, Film Grain & Glow cân ánh sáng sân khấu', en: 'Master look layer, film grain & stage light balance' } },
+          { id: 'V3', color: '#ec4899', label: { vi: 'Speed Ramp · Motion Title · Overlay', en: 'Speed Ramp · Motion Title · Overlay' }, desc: { vi: 'Key chữ sự kiện, flash transition & speed-ramp ăn beat', en: 'Event typography, flash transitions & beat-synced speed ramps' } },
+          { id: 'V2', color: '#38bdf8', label: { vi: 'B-Roll Khán Giả & Cận Cảnh Cảm Xúc', en: 'Crowd B-Roll & Emotion Close-ups' }, desc: { vi: 'Lớp xen kẽ phản ứng khán giả, chi tiết ánh sáng & không khí', en: 'Cutaways of audience reactions, atmosphere & stage details' } },
+          { id: 'V1', color: '#22c55e', label: { vi: 'A-Roll Chính · Diễn Biến Sự Kiện', en: 'Primary A-Roll · Event Spine' }, desc: { vi: 'Xương sống câu chuyện từ khai mạc, cao trào tới bế mạc', en: 'Core narrative spine from opening to climax and finale' } },
+          { id: 'A1', color: '#a855f7', label: { vi: 'Music Beat Markers & Rise/Hit SFX', en: 'Music Beat Markers & Rise/Hit SFX' }, desc: { vi: 'Đánh dấu nhịp beat, riser & whoosh đẩy năng lượng sự kiện', en: 'Beat markers, risers & whooshes driving event energy' } },
+          { id: 'A2', color: '#14b8a6', label: { vi: 'Ambient Hiện Trường & Tiếng Vỗ Tay', en: 'Live Ambience & Crowd Applause' }, desc: { vi: 'Hòa trộn âm thanh thực tế tạo cảm giác sống động tại chỗ', en: 'Natural room tone & applause blended for live immersion' } }
+        ],
+        details: {
+          vi: {
+            bio: 'Video breakdown trực quan chia sẻ cấu trúc timeline thực tế khi tôi dựng phim sự kiện (Event Recap) — cách tổ chức lớp hình A-Roll / B-Roll, speed-ramp theo nhịp nhạc, sound design và lớp chỉnh màu giúp tốc độ dựng nhanh mà vẫn sắc nét.',
+            roles: [
+              'Event Editor: Tổ chức timeline khoa học đa track (V1–V4, A1–A2), đánh dấu beat nhạc & giữ nhịp năng lượng sự kiện xuyên suốt.',
+              'Sound & Visual Polish: Kết hợp âm thanh hiện trường, SFX chuyển cảnh và Adjustment Layer chỉnh màu đồng bộ.'
+            ],
+            tools: ['Premiere Pro', 'Multi-Track Timeline', 'Speed Ramp', 'SFX Design'],
+            credits: [
+              { k: 'Định dạng', v: 'Facebook Reel Breakdown' },
+              { k: 'Vai trò của tôi', v: 'Event Video Editor' },
+              { k: 'Liên kết', v: 'facebook.com/reel/1007768658506316' }
+            ]
+          },
+          en: {
+            bio: 'Visual timeline breakdown showcasing how I structure multi-layer Event Recap edits—from A-Roll/B-Roll organization and beat-synced speed ramps to SFX risers and master adjustment color layers.',
+            roles: [
+              'Event Editor: Built a clean multi-track architecture (V1–V4, A1–A2) engineered for fast turnarounds and high-energy pacing.',
+              'Sound & Visual Polish: Blended live ambience, transition SFX, and unified adjustment grading layers.'
+            ],
+            tools: ['Premiere Pro', 'Multi-Track Timeline', 'Speed Ramp', 'SFX Design'],
+            credits: [
+              { k: 'Format', v: 'Facebook Reel Breakdown' },
+              { k: 'My Role', v: 'Event Video Editor' },
+              { k: 'Link', v: 'facebook.com/reel/1007768658506316' }
+            ]
+          }
+        }
+      }
+    ];
+
+    const INITIAL_LINKS = [
+      { from: 'hub_profile', to: 'proj_shoot_edit_color_1' },
+      { from: 'hub_profile', to: 'short_choba' },
+      { from: 'hub_profile', to: 'tiktok_benatar' },
+      { from: 'hub_profile', to: 'short_notlang' },
+      { from: 'hub_profile', to: 'short_nguoinuoidieu' },
+      { from: 'hub_profile', to: 'proj_shoot_edit_color_2' },
+      { from: 'hub_profile', to: 'event_breakdown' },
+      { from: 'short_notlang', to: 'tiktok_benatar' }
+    ];
+
+    const CHALK_CAPTIONS = [
+      {
+        x: 42, y: 205, w: 162, align: 'right',
+        text: { vi: '"Quay · Dựng · Chỉnh màu #1"', en: '"Shoot · Edit · Color #1"' },
+        arrow: 'M 188 232 Q 214 226 226 205'
+      },
+      {
+        x: 368, y: 244, w: 185, align: 'center',
+        text: { vi: '"@benatar.films · 3 clip TikTok quay & dựng"', en: '"@benatar.films · 3 TikTok clips shot & edited"' },
+        arrow: 'M 432 292 Q 422 318 424 334'
+      },
+      {
+        x: 16, y: 548, w: 138, align: 'right',
+        text: { vi: '"Phim ngắn Cho Ba · BTS & Editor"', en: '"Short Film Cho Ba · BTS & Editor"' },
+        arrow: 'M 102 536 Q 94 504 114 484'
+      },
+      {
+        x: 432, y: 632, w: 185, align: 'left',
+        text: { vi: '"Phim ngắn Nốt Lặng · DIT · BTS · Editor"', en: '"Short Film Nốt Lặng · DIT · BTS · Editor"' },
+        arrow: 'M 426 648 Q 408 640 398 632'
+      },
+      {
+        x: 1170, y: 280, w: 195, align: 'left',
+        text: { vi: '"Người Nuôi Diều · Giải Báo Thanh Niên"', en: '"Người Nuôi Diều · Thanh Niên Award"' },
+        arrow: 'M 1166 292 Q 1146 286 1138 268'
+      },
+      {
+        x: 806, y: 406, w: 180, align: 'right',
+        text: { vi: '"Quay · Dựng · Chỉnh màu #2"', en: '"Shoot · Edit · Color #2"' },
+        arrow: 'M 984 438 Q 994 432 1002 424'
+      },
+      {
+        x: 1024, y: 642, w: 205, align: 'left',
+        text: { vi: '"Breakdown Timeline Dựng Event (FB Reel)"', en: '"Event Editing Timeline Breakdown (FB Reel)"' },
+        arrow: 'M 1022 652 Q 1006 646 998 634'
+      }
+    ];
+
+    /* ========================================================================
+       3. RUNTIME STATE
+       ======================================================================== */
+    let currentLang = 'vi';
+    let isLightTheme = false;
+    let isSoundOn = true;
+    let isGridView = false;
+    let activeGridFilter = 'all';
+
+    let itemsState = JSON.parse(JSON.stringify(INITIAL_ITEMS));
+    let linksState = JSON.parse(JSON.stringify(INITIAL_LINKS));
+    const viewedItems = new Set();
+
+    let cam = { x: 0, y: 0, scale: 0.78 };
+    let isPanning = false;
+    let panStart = { x: 0, y: 0, camX: 0, camY: 0 };
+    const activePointers = new Map();
+    let pinchState = null;
+    let draggingItem = null;
+    let dragStart = { pointerX: 0, pointerY: 0, itemX: 0, itemY: 0, moved: false, threshold: 4 };
+    let selectedPinId = null;
+    let topZIndex = 28;
+    let activeModalItemId = null;
+
+    // Lightbox state
+    let lightboxImages = [];
+    let lightboxIndex = 0;
+
+    // Pending custom TikTok thumbnail video id
+    let customThumbTargetVideoId = null;
+
+    /* ========================================================================
+       4. PROCEDURAL SOUND EFFECTS (WEB AUDIO API — ZERO EXTERNAL URLS)
+       ======================================================================== */
+    let audioCtx = null;
+    function playSFX(type) {
+      if (!isSoundOn) return;
+      try {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) return;
+          audioCtx = new AudioContextClass();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === 'pin') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(180, now + 0.06);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+          osc.start(now);
+          osc.stop(now + 0.07);
+        } else if (type === 'link') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(440, now);
+          osc.frequency.exponentialRampToValueAtTime(660, now + 0.09);
+          gain.gain.setValueAtTime(0.06, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+          osc.start(now);
+          osc.stop(now + 0.12);
+        } else if (type === 'open') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(320, now);
+          osc.frequency.exponentialRampToValueAtTime(520, now + 0.11);
+          gain.gain.setValueAtTime(0.055, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+          osc.start(now);
+          osc.stop(now + 0.14);
+        } else {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(620, now);
+          gain.gain.setValueAtTime(0.035, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+          osc.start(now);
+          osc.stop(now + 0.05);
+        }
+      } catch (e) {
+        // Ignore audio errors when autoplay policy restricts sound
+      }
+    }
+
+    /* ========================================================================
+       5. TOAST NOTIFICATION HELPER (NO alert/confirm)
+       ======================================================================== */
+    let toastTimer = null;
+    function showToast(msg) {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      clearTimeout(toastTimer);
+      container.innerHTML = `
+        <div class="toast-anim px-4 py-2.5 rounded-2xl bg-neutral-900/95 text-white border border-white/15 shadow-2xl font-mono text-xs flex items-center gap-2 whitespace-nowrap max-w-[90vw] truncate">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+          <span class="truncate">${msg}</span>
+        </div>
+      `;
+      toastTimer = setTimeout(() => { container.innerHTML = ''; }, 2800);
+    }
+
+    /* ========================================================================
+       6. TIKTOK & YOUTUBE METADATA / THUMBNAIL ENGINE
+       ======================================================================== */
+    function loadSavedTikTokThumbs() {
+      try {
+        const raw = localStorage.getItem(TIKTOK_THUMB_CACHE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        const ttItem = itemsState.find(i => i.id === 'tiktok_benatar');
+        if (!ttItem || !ttItem.tiktokVideos) return;
+        ttItem.tiktokVideos.forEach(v => {
+          if (parsed[v.id]) {
+            v.thumbUrl = parsed[v.id].thumbUrl || v.thumbUrl;
+            v.oembedTitle = parsed[v.id].oembedTitle || v.oembedTitle;
+          }
+        });
+      } catch (e) { /* ignore storage errors */ }
+    }
+
+    function saveTikTokThumbs() {
+      try {
+        const ttItem = itemsState.find(i => i.id === 'tiktok_benatar');
+        if (!ttItem || !ttItem.tiktokVideos) return;
+        const map = {};
+        ttItem.tiktokVideos.forEach(v => {
+          if (v.thumbUrl || v.oembedTitle) {
+            map[v.id] = { thumbUrl: v.thumbUrl || '', oembedTitle: v.oembedTitle || '' };
+          }
+        });
+        localStorage.setItem(TIKTOK_THUMB_CACHE_KEY, JSON.stringify(map));
+      } catch (e) { /* ignore storage errors */ }
+    }
+
+    function applyTikTokThumbToDOM(videoId, thumbUrl, titleText) {
+      document.querySelectorAll(`img[data-tiktok-thumb="${videoId}"]`).forEach(img => {
+        if (thumbUrl) {
+          img.dataset.rawUrl = thumbUrl;
+          img.dataset.proxyTried = '0';
+          img.src = thumbUrl;
+        }
+        if (titleText) img.alt = titleText;
+      });
+      if (titleText) {
+        document.querySelectorAll(`[data-tiktok-title="${videoId}"]`).forEach(el => {
+          el.textContent = titleText;
+        });
+      }
+    }
+
+    function handleTikTokImgLoad(img, videoId) {
+      img.classList.remove('opacity-0');
+      img.classList.add('opacity-100');
+      const card = img.parentElement;
+      if (card) {
+        const fallback = card.querySelector(`[data-tiktok-fallback="${videoId}"]`);
+        if (fallback) {
+          fallback.classList.remove('opacity-100');
+          fallback.classList.add('opacity-0');
+        }
+      }
+    }
+
+    function handleTikTokImgError(img, videoId) {
+      const rawUrl = img.dataset.rawUrl || img.src;
+      if (rawUrl && !rawUrl.startsWith('data:') && img.dataset.proxyTried !== '1') {
+        img.dataset.proxyTried = '1';
+        img.src = `https://wsrv.nl/?url=${encodeURIComponent(rawUrl)}&w=420&output=webp`;
+        return;
+      }
+      img.classList.remove('opacity-100');
+      img.classList.add('opacity-0');
+      const card = img.parentElement;
+      if (card) {
+        const fallback = card.querySelector(`[data-tiktok-fallback="${videoId}"]`);
+        if (fallback) {
+          fallback.classList.remove('opacity-0');
+          fallback.classList.add('opacity-100');
+        }
+      }
+    }
+
+    async function fetchSingleTikTokMeta(video) {
+      const encodedUrl = encodeURIComponent(video.url);
+      const sources = [
+        async () => {
+          const r = await fetch(`https://www.tikwm.com/api/?url=${encodedUrl}`);
+          const d = await r.json();
+          if (d && d.data && (d.data.cover || d.data.origin_cover)) {
+            return { thumb: d.data.cover || d.data.origin_cover, title: d.data.title || '' };
+          }
+          return null;
+        },
+        async () => {
+          const r = await fetch(`https://www.tiktok.com/oembed?url=${encodedUrl}`);
+          const d = await r.json();
+          if (d && d.thumbnail_url) return { thumb: d.thumbnail_url, title: d.title || '' };
+          return null;
+        },
+        async () => {
+          const r = await fetch(`https://noembed.com/embed?url=${encodedUrl}`);
+          const d = await r.json();
+          if (d && d.thumbnail_url) return { thumb: d.thumbnail_url, title: d.title || '' };
+          return null;
+        },
+        async () => {
+          const r = await fetch(`https://api.allorigins.win/raw?url=${encodeURIComponent(`https://www.tiktok.com/oembed?url=${encodedUrl}`)}`);
+          const d = await r.json();
+          if (d && d.thumbnail_url) return { thumb: d.thumbnail_url, title: d.title || '' };
+          return null;
+        },
+        async () => {
+          const r = await fetch(`https://api.microlink.io/?url=${encodedUrl}`);
+          const d = await r.json();
+          if (d && d.data && d.data.image && d.data.image.url) {
+            return { thumb: d.data.image.url, title: d.data.title || '' };
+          }
+          return null;
+        }
+      ];
+
+      for (const fn of sources) {
+        try {
+          const res = await fn();
+          if (res && res.thumb) {
+            video.thumbUrl = res.thumb;
+            if (res.title) video.oembedTitle = res.title;
+            saveTikTokThumbs();
+            applyTikTokThumbToDOM(video.id, video.thumbUrl, video.oembedTitle);
+            return true;
+          }
+        } catch (e) { /* try next provider */ }
+      }
+      return false;
+    }
+
+    async function hydrateExternalMetadata(forceRefresh = false) {
+      // 1. Hydrate TikTok Thumbnails
+      const ttItem = itemsState.find(i => i.id === 'tiktok_benatar');
+      if (ttItem && ttItem.tiktokVideos) {
+        for (const v of ttItem.tiktokVideos) {
+          if (v.thumbUrl && !forceRefresh) {
+            applyTikTokThumbToDOM(v.id, v.thumbUrl, v.oembedTitle);
+          } else if (!v.isCustomThumb || forceRefresh) {
+            fetchSingleTikTokMeta(v);
+          }
+        }
+      }
+
+      // 2. Hydrate YouTube Titles for Shoot/Edit/Color #1 & #2 if public
+      const ytAutoIds = ['proj_shoot_edit_color_1', 'proj_shoot_edit_color_2'];
+      for (const itemId of ytAutoIds) {
+        const it = itemsState.find(x => x.id === itemId);
+        if (!it || !it.youtubeUrl) continue;
+        try {
+          const r = await fetch(`https://noembed.com/embed?url=${encodeURIComponent(it.youtubeUrl)}`);
+          const d = await r.json();
+          if (d && d.title && d.title.trim()) {
+            it.title.vi = d.title.trim();
+            it.title.en = d.title.trim();
+            const capEl = document.querySelector(`[data-item-caption="${it.id}"]`);
+            if (capEl) capEl.textContent = d.title.trim();
+          }
+        } catch (e) { /* keep default title */ }
+      }
+    }
+
+    async function refreshTikTokThumbnails() {
+      playSFX('tick');
+      showToast(currentLang === 'vi' ? 'Đang tải lại thumbnail 3 clip TikTok...' : 'Reloading 3 TikTok thumbnails...');
+      await hydrateExternalMetadata(true);
+    }
+
+    function openCustomThumbPicker(videoId) {
+      customThumbTargetVideoId = videoId;
+      const input = document.getElementById('tiktok-thumb-file-input');
+      if (input) {
+        input.value = '';
+        input.click();
+      }
+    }
+
+    document.getElementById('tiktok-thumb-file-input').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file || !customThumbTargetVideoId) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const dataUrl = ev.target.result;
+        const ttItem = itemsState.find(i => i.id === 'tiktok_benatar');
+        if (!ttItem || !ttItem.tiktokVideos) return;
+        const vid = ttItem.tiktokVideos.find(v => v.id === customThumbTargetVideoId);
+        if (vid) {
+          vid.thumbUrl = dataUrl;
+          vid.isCustomThumb = true;
+          saveTikTokThumbs();
+          applyTikTokThumbToDOM(vid.id, dataUrl, vid.oembedTitle);
+          showToast(I18N[currentLang].toastThumbUpdated);
+        }
+      };
+      reader.readAsDataURL(file);
+    });
+
+    /* ========================================================================
+       7. CHALK CAPTIONS, POLAROID ARTWORK & BOARD RENDERING
+       ======================================================================== */
+    function renderChalkCaptions() {
+      const layer = document.getElementById('chalk-captions-layer');
+      if (!layer) return;
+
+      const arrowsSvg = CHALK_CAPTIONS.map(c => `
+        <path d="${c.arrow}" fill="none" stroke="var(--chalk-doodle)" stroke-width="1.9" stroke-linecap="round" />
+      `).join('');
+
+      const textsHtml = CHALK_CAPTIONS.map(c => `
+        <div class="absolute font-chalk text-[18px] leading-snug chalk-caption" style="left:${c.x}px; top:${c.y}px; width:${c.w}px; text-align:${c.align};">
+          ${c.text[currentLang]}
+        </div>
+      `).join('');
+
+      layer.innerHTML = `
+        <svg class="absolute inset-0 w-full h-full" viewBox="0 0 1432 832">${arrowsSvg}</svg>
+        ${textsHtml}
+      `;
+    }
+
+    function buildPolaroidArtwork(item) {
+      // 1. Real YouTube Thumbnail
+      if (item.thumbnailUrl) {
+        return `
+          <div class="relative w-full aspect-[16/10] bg-black overflow-hidden rounded-[2px]">
+            <img
+              src="${item.thumbnailUrl}"
+              alt="${item.title[currentLang]}"
+              class="w-full h-full object-cover transition-transform duration-500"
+              onerror="this.onerror=null;this.src='${item.thumbnailFallback || 'https://placehold.co/480x300/18181b/f5f5f4?text=Video'}';"
+            />
+            <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/20"></div>
+            ${item.awardBadge ? `<span class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-amber-400 text-neutral-950 font-mono text-[8px] font-extrabold shadow">${item.awardBadge[currentLang]}</span>` : ''}
+            <span class="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded bg-black/80 text-white font-mono text-[9px] font-bold">${item.duration}</span>
+            <div class="absolute inset-0 flex items-center justify-center">
+              <span class="w-9 h-9 rounded-full bg-red-600/90 text-white flex items-center justify-center shadow-lg border border-white/30">
+                <svg class="w-4 h-4 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><polygon points="6,4 20,12 6,20"></polygon></svg>
+              </span>
+            </div>
+          </div>
+        `;
+      }
+
+      // 2. TikTok 3-Clip Vertical Collage Directly Inside Polaroid Frame
+      if (item.tiktokVideos && item.tiktokVideos.length) {
+        return `
+          <div class="relative w-full aspect-[16/11] bg-[#070a10] overflow-hidden rounded-[2px] p-1.5 flex flex-col justify-between">
+            <div class="grid grid-cols-3 gap-1 flex-1 min-h-0">
+              ${item.tiktokVideos.map((v, idx) => `
+                <div class="relative rounded-[3px] overflow-hidden bg-gradient-to-b ${v.accent} border border-white/10 flex flex-col items-center justify-center">
+                  <div data-tiktok-fallback="${v.id}" class="flex flex-col items-center justify-center transition-opacity duration-300 ${v.thumbUrl ? 'opacity-0' : 'opacity-100'}">
+                    <span class="text-rose-400 text-[11px] leading-none">♪</span>
+                    <span class="font-mono text-[9px] text-white/85 font-bold mt-0.5">#0${idx + 1}</span>
+                  </div>
+                  <img
+                    data-tiktok-thumb="${v.id}"
+                    referrerpolicy="no-referrer"
+                    ${v.thumbUrl ? `src="${v.thumbUrl}"` : ''}
+                    alt="${v.oembedTitle || v.title[currentLang]}"
+                    class="absolute inset-0 w-full h-full object-cover transition-opacity duration-300 ${v.thumbUrl ? 'opacity-100' : 'opacity-0'}"
+                    onload="handleTikTokImgLoad(this, '${v.id}')"
+                    onerror="handleTikTokImgError(this, '${v.id}')"
+                  />
+                  <span class="absolute bottom-1 right-1 px-1 rounded bg-black/75 text-white font-mono text-[7px] font-bold">0${idx + 1}</span>
+                </div>
+              `).join('')}
+            </div>
+            <div class="flex items-center justify-between pt-1 px-0.5 font-mono text-[8px]">
+              <span class="text-cyan-300 font-bold tracking-wide">@BENATAR.FILMS</span>
+              <span class="text-rose-400 font-bold">SHOOT &amp; EDIT</span>
+            </div>
+            <span class="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded bg-black/80 text-white font-mono text-[8px] font-bold border border-white/15">3 VIDEOS · 9:16</span>
+            <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+              <span class="w-8 h-8 rounded-full bg-red-600/90 text-white flex items-center justify-center shadow-lg border border-white/30">
+                <svg class="w-3.5 h-3.5 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><polygon points="6,4 20,12 6,20"></polygon></svg>
+              </span>
+            </div>
+          </div>
+        `;
+      }
+
+      // 3. Multi-Track Event Timeline Breakdown Illustration (Facebook Reel)
+      return `
+        <div class="relative w-full aspect-[16/10] bg-[#0b101b] overflow-hidden rounded-[2px]">
+          <svg viewBox="0 0 320 200" class="w-full h-full block">
+            <rect width="320" height="200" fill="#0b101b" />
+            <!-- Ruler -->
+            <rect x="0" y="0" width="320" height="22" fill="#131c2e" />
+            <text x="10" y="14" fill="#94a3b8" font-family="monospace" font-size="9">00:00:00:00</text>
+            <text x="122" y="14" fill="#38bdf8" font-family="monospace" font-size="9">EVENT TIMELINE</text>
+            <text x="262" y="14" fill="#94a3b8" font-family="monospace" font-size="9">01:30</text>
+            <!-- Track Labels -->
+            <text x="8" y="42" fill="#f59e0b" font-family="monospace" font-size="9" font-weight="bold">V4</text>
+            <text x="8" y="68" fill="#ec4899" font-family="monospace" font-size="9" font-weight="bold">V3</text>
+            <text x="8" y="94" fill="#38bdf8" font-family="monospace" font-size="9" font-weight="bold">V2</text>
+            <text x="8" y="120" fill="#22c55e" font-family="monospace" font-size="9" font-weight="bold">V1</text>
+            <text x="8" y="152" fill="#a855f7" font-family="monospace" font-size="9" font-weight="bold">A1</text>
+            <text x="8" y="178" fill="#14b8a6" font-family="monospace" font-size="9" font-weight="bold">A2</text>
+            <!-- Video Clips -->
+            <rect x="30" y="30" width="276" height="16" rx="3" fill="#f59e0b" opacity="0.85" />
+            <rect x="44" y="56" width="66" height="16" rx="3" fill="#ec4899" opacity="0.88" />
+            <rect x="132" y="56" width="84" height="16" rx="3" fill="#ec4899" opacity="0.88" />
+            <rect x="234" y="56" width="58" height="16" rx="3" fill="#ec4899" opacity="0.88" />
+            <rect x="30" y="82" width="90" height="16" rx="3" fill="#38bdf8" opacity="0.86" />
+            <rect x="128" y="82" width="76" height="16" rx="3" fill="#38bdf8" opacity="0.86" />
+            <rect x="212" y="82" width="94" height="16" rx="3" fill="#38bdf8" opacity="0.86" />
+            <rect x="30" y="108" width="62" height="16" rx="3" fill="#22c55e" opacity="0.9" />
+            <rect x="96" y="108" width="80" height="16" rx="3" fill="#22c55e" opacity="0.9" />
+            <rect x="180" y="108" width="58" height="16" rx="3" fill="#22c55e" opacity="0.9" />
+            <rect x="242" y="108" width="64" height="16" rx="3" fill="#22c55e" opacity="0.9" />
+            <!-- Audio Waves -->
+            <rect x="30" y="140" width="276" height="17" rx="3" fill="#6b21a8" opacity="0.75" />
+            <path d="M34 149 L44 143 L52 154 L64 142 L76 155 L92 144 L108 153 L126 141 L144 155 L164 143 L184 154 L204 142 L224 155 L246 143 L268 154 L298 148" fill="none" stroke="#e9d5ff" stroke-width="1.4" />
+            <rect x="30" y="166" width="276" height="17" rx="3" fill="#0f766e" opacity="0.72" />
+            <!-- Playhead -->
+            <line x1="158" y1="0" x2="158" y2="200" stroke="#ef4444" stroke-width="2" />
+            <polygon points="152,0 164,0 158,10" fill="#ef4444" />
+          </svg>
+          <span class="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded bg-blue-600/90 text-white font-mono text-[8px] font-bold">FB REEL</span>
+          <div class="absolute inset-0 flex items-center justify-center">
+            <span class="w-9 h-9 rounded-full bg-red-600/90 text-white flex items-center justify-center shadow-lg border border-white/30">
+              <svg class="w-4 h-4 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><polygon points="6,4 20,12 6,20"></polygon></svg>
+            </span>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderBoardItems() {
+      const layer = document.getElementById('board-items-layer');
+      if (!layer) return;
+      layer.innerHTML = '';
+
+      itemsState.forEach((item, idx) => {
+        const el = document.createElement('div');
+        el.id = `item-${item.id}`;
+        el.className = `board-item ${viewedItems.has(item.id) ? 'is-viewed' : ''}`;
+        el.style.left = `${item.x}px`;
+        el.style.top = `${item.y}px`;
+        el.style.width = `${item.w}px`;
+        el.style.zIndex = item.isCenterHub ? 26 : 15 + idx;
+        el.style.transform = `rotate(${item.rot}deg)`;
+
+        const pinColorClass = item.isCenterHub ? 'pushpin-red' : 'pushpin-green';
+        const isViewed = viewedItems.has(item.id);
+        const badgeText = isViewed ? I18N[currentLang].viewedBadge : I18N[currentLang].newBadge;
+        const badgeColor = isViewed ? 'bg-emerald-700 text-white' : 'bg-red-600 text-white';
+
+        if (item.isCenterHub) {
+          // Center Torn Notebook Paper with User's Real Portrait & CV Callout
+          el.innerHTML = `
+            <div class="pushpin ${pinColorClass}" data-pin-id="${item.id}" title="Bấm để nối/gỡ dây đỏ"></div>
+            <div class="torn-notebook pl-8 pr-4 pt-5 pb-7 flex flex-col items-center text-center">
+              <!-- Spiral Notebook Holes Left Edge -->
+              <div class="absolute left-2.5 top-4 bottom-6 flex flex-col justify-between pointer-events-none">
+                ${Array.from({ length: 8 }).map(() => `<span class="w-2.5 h-2.5 rounded-full bg-[#152d20] shadow-inner block"></span>`).join('')}
+              </div>
+
+              <!-- Real Portrait Thumbnail -->
+              <div class="relative w-24 h-24 rounded-full overflow-hidden border-[3px] border-red-700/80 shadow-md mb-2.5 bg-neutral-900">
+                <img
+                  src="${item.avatarUrl}"
+                  alt="Nguyễn Quốc Bảo"
+                  class="w-full h-full object-cover object-top"
+                  onerror="this.onerror=null;this.src='https://placehold.co/240x240/1b2821/f5f5f4?text=NQB';"
+                />
+              </div>
+
+              <p class="font-chalk text-[23px] leading-tight font-bold text-[#19281f]">Nguyễn Quốc Bảo</p>
+              <p class="font-mono text-[9px] font-bold uppercase tracking-wider text-red-700 mt-0.5">Video Editor &amp; Video Grapher</p>
+
+              <div class="mt-2.5 px-3 py-1 rounded-full bg-[#1a3325] text-[#f5f3eb] font-mono text-[10px] font-bold shadow-sm flex items-center gap-1.5">
+                <span>📄</span>
+                <span>${item.dateText[currentLang]}</span>
+              </div>
+              <span class="mt-1.5 font-mono text-[8.5px] opacity-65">Google Drive CV · PDF</span>
+            </div>
+          `;
+        } else {
+          // Classic Polaroid Card
+          el.innerHTML = `
+            <div class="pushpin ${pinColorClass}" data-pin-id="${item.id}" title="Bấm để nối/gỡ dây đỏ"></div>
+            <div class="polaroid-card">
+              <span class="absolute top-3 left-3 z-20 px-1.5 py-0.5 rounded font-mono text-[8px] font-bold shadow ${badgeColor}">${badgeText}</span>
+              <div class="polaroid-media">
+                ${buildPolaroidArtwork(item)}
+              </div>
+              <div class="pt-2 px-0.5 text-center">
+                <p data-item-caption="${item.id}" class="font-chalk text-[16px] leading-tight font-bold text-[#1c221e] truncate">${item.dateText[currentLang]}</p>
+                ${item.roleTags ? `
+                  <p class="font-mono text-[8.5px] text-red-700 font-bold uppercase tracking-wide mt-0.5 truncate">
+                    ${item.roleTags[currentLang].join(' · ')}
+                  </p>
+                ` : ''}
+              </div>
+            </div>
+          `;
+        }
+
+        layer.appendChild(el);
+        attachItemEvents(el, item);
+      });
+
+      renderRedStrings();
+    }
+
+    /* ========================================================================
+       8. RED STRING ENGINE (CATENARY CURVES & INTERACTIVE LINKING)
+       ======================================================================== */
+    function getPinPos(itemId) {
+      const item = itemsState.find(i => i.id === itemId);
+      if (!item) return { x: 700, y: 400 };
+      return { x: item.x + item.w / 2, y: item.y - 1 };
+    }
+
+    function catenaryPath(p1, p2) {
+      const dx = p2.x - p1.x;
+      const dy = p2.y - p1.y;
+      const dist = Math.hypot(dx, dy);
+      const sag = Math.min(72, Math.max(24, dist * 0.16));
+      const mx = (p1.x + p2.x) / 2;
+      const my = (p1.y + p2.y) / 2 + sag;
+      return `M ${p1.x} ${p1.y} Q ${mx} ${my} ${p2.x} ${p2.y}`;
+    }
+
+    function renderRedStrings() {
+      const g = document.getElementById('yarn-connections');
+      if (!g) return;
+      g.innerHTML = linksState.map((lnk, idx) => {
+        const d = catenaryPath(getPinPos(lnk.from), getPinPos(lnk.to));
+        return `
+          <g onclick="removeLink(${idx})" title="Bấm vào dây để gỡ">
+            <path d="${d}" class="yarn-path" />
+            <path d="${d}" class="yarn-highlight" />
+          </g>
+        `;
+      }).join('');
+    }
+
+    function togglePinLink(itemId) {
+      playSFX('pin');
+      const banner = document.getElementById('link-mode-banner');
+      if (!selectedPinId) {
+        selectedPinId = itemId;
+        document.querySelectorAll('.pushpin').forEach(p => p.classList.remove('pin-active'));
+        const pinEl = document.querySelector(`.pushpin[data-pin-id="${itemId}"]`);
+        if (pinEl) pinEl.classList.add('pin-active');
+        if (banner) banner.classList.remove('hidden');
+        document.getElementById('link-mode-text').textContent = I18N[currentLang].toastLinkStart;
+        return;
+      }
+
+      if (selectedPinId === itemId) {
+        cancelPinLink();
+        return;
+      }
+
+      const existingIdx = linksState.findIndex(
+        l => (l.from === selectedPinId && l.to === itemId) || (l.from === itemId && l.to === selectedPinId)
+      );
+
+      if (existingIdx >= 0) {
+        linksState.splice(existingIdx, 1);
+        showToast(I18N[currentLang].toastUnlinked);
+      } else {
+        linksState.push({ from: selectedPinId, to: itemId });
+        playSFX('link');
+        showToast(I18N[currentLang].toastLinked);
+      }
+
+      cancelPinLink();
+      renderRedStrings();
+    }
+
+    function cancelPinLink() {
+      selectedPinId = null;
+      document.querySelectorAll('.pushpin').forEach(p => p.classList.remove('pin-active'));
+      const preview = document.getElementById('yarn-preview');
+      if (preview) preview.setAttribute('d', '');
+      const banner = document.getElementById('link-mode-banner');
+      if (banner) banner.classList.add('hidden');
+    }
+
+    function removeLink(idx) {
+      playSFX('pin');
+      linksState.splice(idx, 1);
+      renderRedStrings();
+      showToast(I18N[currentLang].toastUnlinked);
+    }
+
+    /* ========================================================================
+       9. DRAG-AND-DROP POLAROIDS & CLICK TO OPEN
+       ======================================================================== */
+    function attachItemEvents(el, item) {
+      const pinEl = el.querySelector('.pushpin');
+      if (pinEl) {
+        pinEl.addEventListener('pointerdown', (e) => {
+          e.stopPropagation();
+        });
+        pinEl.addEventListener('click', (e) => {
+          e.stopPropagation();
+          togglePinLink(item.id);
+        });
+      }
+
+      el.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('.pushpin') || e.button === 2) return;
+        // Let two-finger pinch zoom take priority on touchscreens
+        if (activePointers.size >= 1 && e.pointerType === 'touch') return;
+        e.stopPropagation();
+        topZIndex += 1;
+        el.style.zIndex = topZIndex;
+        el.classList.add('is-dragging');
+        draggingItem = { el, item, pointerId: e.pointerId };
+        dragStart = {
+          pointerX: e.clientX,
+          pointerY: e.clientY,
+          itemX: item.x,
+          itemY: item.y,
+          moved: false,
+          threshold: e.pointerType === 'touch' ? 12 : 4
+        };
+      });
+    }
+
+    window.addEventListener('pointermove', (e) => {
+      if (!draggingItem || draggingItem.pointerId !== e.pointerId) return;
+      const dx = (e.clientX - dragStart.pointerX) / cam.scale;
+      const dy = (e.clientY - dragStart.pointerY) / cam.scale;
+      if (Math.hypot(e.clientX - dragStart.pointerX, e.clientY - dragStart.pointerY) > dragStart.threshold) {
+        dragStart.moved = true;
+      }
+      if (!dragStart.moved) return;
+
+      const nextX = Math.max(12, Math.min(1432 - draggingItem.item.w - 12, dragStart.itemX + dx));
+      const nextY = Math.max(24, Math.min(832 - 170, dragStart.itemY + dy));
+      draggingItem.item.x = nextX;
+      draggingItem.item.y = nextY;
+      draggingItem.el.style.left = `${nextX}px`;
+      draggingItem.el.style.top = `${nextY}px`;
+      renderRedStrings();
+    });
+
+    window.addEventListener('pointerup', (e) => {
+      if (!draggingItem || draggingItem.pointerId !== e.pointerId) return;
+      const { el, item } = draggingItem;
+      const wasMoved = dragStart.moved;
+      el.classList.remove('is-dragging');
+      draggingItem = null;
+      if (!wasMoved) {
+        openCaseModal(item.id);
+      } else {
+        playSFX('pin');
+      }
+    });
+
+    /* ========================================================================
+       10. INTERACTIVE MAGNIFYING GLASS, PINCH-TO-ZOOM & CAMERA PAN ENGINE
+       ======================================================================== */
+    const viewport = document.getElementById('board-viewport');
+    const boardWorld = document.getElementById('board-world');
+
+    function applyCamera(smooth = false) {
+      boardWorld.style.transition = smooth ? 'transform 0.42s cubic-bezier(0.22, 1, 0.36, 1)' : 'none';
+      boardWorld.style.transform = `translate3d(${cam.x}px, ${cam.y}px, 0) scale(${cam.scale})`;
+      const pct = document.getElementById('zoom-percent');
+      if (pct) pct.textContent = `${Math.round(cam.scale * 100)}%`;
+    }
+
+    function getCameraBounds() {
+      const w = viewport.clientWidth || window.innerWidth;
+      const h = viewport.clientHeight || window.innerHeight;
+      const fitRatio = Math.min((w - 16) / WORLD_W, (h - 140) / WORLD_H);
+      return {
+        minScale: Math.max(0.18, Math.min(0.36, fitRatio * 0.88)),
+        maxScale: w >= 1800 ? 1.85 : 1.7
+      };
+    }
+
+    function getViewportPadding() {
+      const w = viewport.clientWidth || window.innerWidth;
+      if (w < 640) return { top: 108, bottom: 78, side: 8 };
+      if (w < 1024) return { top: 112, bottom: 80, side: 18 };
+      if (w >= 1800) return { top: 76, bottom: 82, side: 36 };
+      return { top: 72, bottom: 76, side: 24 };
+    }
+
+    (function initMagnifyingGlass() {
+      const loupe = document.getElementById('magnifying-glass');
+      if (!loupe) return;
+      let draggingLoupe = false;
+      let startX = 0, startY = 0, origLeft = 0, origTop = 0;
+
+      loupe.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        draggingLoupe = true;
+        startX = e.clientX;
+        startY = e.clientY;
+        origLeft = parseFloat(loupe.style.left) || 1188;
+        origTop = parseFloat(loupe.style.top) || 88;
+        loupe.setPointerCapture(e.pointerId);
+      });
+
+      loupe.addEventListener('pointermove', (e) => {
+        if (!draggingLoupe) return;
+        const dx = (e.clientX - startX) / cam.scale;
+        const dy = (e.clientY - startY) / cam.scale;
+        loupe.style.left = `${Math.max(-30, Math.min(1280, origLeft + dx))}px`;
+        loupe.style.top = `${Math.max(-20, Math.min(680, origTop + dy))}px`;
+      });
+
+      loupe.addEventListener('pointerup', () => { draggingLoupe = false; });
+      loupe.addEventListener('pointercancel', () => { draggingLoupe = false; });
+    })();
+
+    viewport.addEventListener('pointerdown', (e) => {
+      if (isGridView) return;
+      if (e.target.closest('button')) return;
+
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      // Two-finger Pinch-to-Zoom on Mobile / Tablet Touchscreens
+      if (activePointers.size === 2) {
+        if (draggingItem) {
+          draggingItem.el.classList.remove('is-dragging');
+          draggingItem = null;
+        }
+        isPanning = false;
+        const pts = Array.from(activePointers.values());
+        const rect = viewport.getBoundingClientRect();
+        const midX = (pts[0].x + pts[1].x) / 2 - rect.left;
+        const midY = (pts[0].y + pts[1].y) / 2 - rect.top;
+        pinchState = {
+          dist: Math.max(10, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y)),
+          scale: cam.scale,
+          worldX: (midX - cam.x) / cam.scale,
+          worldY: (midY - cam.y) / cam.scale
+        };
+        return;
+      }
+
+      if (e.target.closest('.board-item') || e.target.closest('#magnifying-glass')) return;
+      isPanning = true;
+      panStart = { x: e.clientX, y: e.clientY, camX: cam.x, camY: cam.y };
+    });
+
+    viewport.addEventListener('pointermove', (e) => {
+      if (activePointers.has(e.pointerId)) {
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      }
+
+      if (pinchState && activePointers.size === 2) {
+        const pts = Array.from(activePointers.values());
+        const rect = viewport.getBoundingClientRect();
+        const midX = (pts[0].x + pts[1].x) / 2 - rect.left;
+        const midY = (pts[0].y + pts[1].y) / 2 - rect.top;
+        const dist = Math.max(10, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
+        const { minScale, maxScale } = getCameraBounds();
+        cam.scale = Math.min(maxScale, Math.max(minScale, pinchState.scale * (dist / pinchState.dist)));
+        cam.x = midX - pinchState.worldX * cam.scale;
+        cam.y = midY - pinchState.worldY * cam.scale;
+        applyCamera(false);
+        return;
+      }
+
+      if (selectedPinId) {
+        const innerRect = document.getElementById('chalkboard-inner').getBoundingClientRect();
+        const wx = (e.clientX - innerRect.left) / cam.scale;
+        const wy = (e.clientY - innerRect.top) / cam.scale;
+        document.getElementById('yarn-preview').setAttribute('d', catenaryPath(getPinPos(selectedPinId), { x: wx, y: wy }));
+      }
+      if (!isPanning) return;
+      cam.x = panStart.camX + (e.clientX - panStart.x);
+      cam.y = panStart.camY + (e.clientY - panStart.y);
+      applyCamera(false);
+    });
+
+    function releaseViewportPointer(e) {
+      activePointers.delete(e.pointerId);
+      if (activePointers.size < 2) pinchState = null;
+      if (activePointers.size === 0) isPanning = false;
+    }
+
+    window.addEventListener('pointerup', releaseViewportPointer);
+    window.addEventListener('pointercancel', releaseViewportPointer);
+
+    viewport.addEventListener('wheel', (e) => {
+      if (isGridView) return;
+      e.preventDefault();
+      const rect = viewport.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      const factor = e.deltaY < 0 ? 1.1 : 0.91;
+      const { minScale, maxScale } = getCameraBounds();
+      const nextScale = Math.min(maxScale, Math.max(minScale, cam.scale * factor));
+      const wx = (mx - cam.x) / cam.scale;
+      const wy = (my - cam.y) / cam.scale;
+      cam.scale = nextScale;
+      cam.x = mx - wx * cam.scale;
+      cam.y = my - wy * cam.scale;
+      applyCamera(false);
+    }, { passive: false });
+
+    function zoomBy(delta) {
+      playSFX('tick');
+      const rect = viewport.getBoundingClientRect();
+      const cx = rect.width / 2;
+      const cy = rect.height / 2;
+      const { minScale, maxScale } = getCameraBounds();
+      const nextScale = Math.min(maxScale, Math.max(minScale, cam.scale + delta));
+      const wx = (cx - cam.x) / cam.scale;
+      const wy = (cy - cam.y) / cam.scale;
+      cam.scale = nextScale;
+      cam.x = cx - wx * cam.scale;
+      cam.y = cy - wy * cam.scale;
+      applyCamera(true);
+    }
+
+    function fitBoardToScreen(smooth = true) {
+      const rect = viewport.getBoundingClientRect();
+      const pad = getViewportPadding();
+      const availW = Math.max(220, rect.width - pad.side * 2);
+      const availH = Math.max(200, rect.height - pad.top - pad.bottom);
+      const sx = availW / WORLD_W;
+      const sy = availH / WORLD_H;
+      const maxFitScale = rect.width >= 1800 ? 1.38 : 1.06;
+      cam.scale = Math.min(maxFitScale, Math.max(0.19, Math.min(sx, sy)));
+      cam.x = (rect.width - WORLD_W * cam.scale) / 2;
+      cam.y = pad.top + (availH - WORLD_H * cam.scale) / 2;
+      applyCamera(smooth);
+    }
+
+    function focusBoardGroup(groupKey) {
+      playSFX('tick');
+      ['all', 'film', 'commercial', 'profile'].forEach(k => {
+        const btn = document.getElementById(`nav-${k}`);
+        if (btn) {
+          btn.className = k === groupKey
+            ? 'px-3 2xl:px-4 py-1.5 rounded-xl bg-red-600 text-white font-bold transition'
+            : 'px-3 2xl:px-4 py-1.5 rounded-xl hover:bg-current/10 transition';
+        }
+        const mbtn = document.getElementById(`mnav-${k}`);
+        if (mbtn) {
+          mbtn.className = k === groupKey
+            ? 'hud-pill px-3 py-1.5 rounded-xl !bg-red-600 !text-white !border-red-400/50 font-mono text-[11px] font-bold whitespace-nowrap shrink-0 shadow-md transition active:scale-95'
+            : 'hud-pill px-3 py-1.5 rounded-xl font-mono text-[11px] font-semibold whitespace-nowrap shrink-0 shadow-md transition active:scale-95';
+        }
+      });
+
+      if (isGridView) {
+        activeGridFilter = groupKey;
+        renderGridView();
+        return;
+      }
+
+      if (groupKey === 'all') {
+        fitBoardToScreen(true);
+        return;
+      }
+
+      const targets = itemsState.filter(i => i.category === groupKey);
+      if (!targets.length) return;
+
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      targets.forEach(t => {
+        minX = Math.min(minX, t.x + 24);
+        minY = Math.min(minY, t.y + 24);
+        maxX = Math.max(maxX, t.x + t.w + 24);
+        maxY = Math.max(maxY, t.y + 230 + 24);
+      });
+
+      const rect = viewport.getBoundingClientRect();
+      const vpPad = getViewportPadding();
+      const availW = Math.max(220, rect.width - vpPad.side * 2);
+      const availH = Math.max(200, rect.height - vpPad.top - vpPad.bottom);
+      const groupMargin = rect.width < 640 ? 44 : rect.width >= 1800 ? 110 : 90;
+      const sx = availW / ((maxX - minX) + groupMargin * 2);
+      const sy = availH / ((maxY - minY) + groupMargin * 2);
+      const maxFocusScale = rect.width >= 1800 ? 1.42 : 1.18;
+      cam.scale = Math.min(maxFocusScale, Math.max(0.24, Math.min(sx, sy)));
+      cam.x = rect.width / 2 - ((minX + maxX) / 2) * cam.scale;
+      cam.y = vpPad.top + availH / 2 - ((minY + maxY) / 2) * cam.scale;
+      applyCamera(true);
+    }
+
+    function resetBoardLayout() {
+      playSFX('link');
+      INITIAL_ITEMS.forEach(orig => {
+        const cur = itemsState.find(i => i.id === orig.id);
+        if (cur) { cur.x = orig.x; cur.y = orig.y; cur.rot = orig.rot; }
+      });
+      linksState = JSON.parse(JSON.stringify(INITIAL_LINKS));
+      const loupe = document.getElementById('magnifying-glass');
+      if (loupe) { loupe.style.left = '1188px'; loupe.style.top = '88px'; }
+      cancelPinLink();
+      renderBoardItems();
+      fitBoardToScreen(true);
+      showToast(I18N[currentLang].toastReset);
+    }
+
+    /* ========================================================================
+       11. MODAL: VIDEO SCREENING ROOM, TIKTOK, FB REEL & INTERACTIVE CV
+       ======================================================================== */
+    function openCaseModal(itemId) {
+      const item = itemsState.find(i => i.id === itemId);
+      if (!item) return;
+
+      playSFX('open');
+      activeModalItemId = itemId;
+      viewedItems.add(itemId);
+      updateCounters();
+
+      const boardEl = document.getElementById(`item-${itemId}`);
+      if (boardEl) {
+        boardEl.classList.add('is-viewed');
+        const badge = boardEl.querySelector('.polaroid-card > span');
+        if (badge) {
+          badge.textContent = I18N[currentLang].viewedBadge;
+          badge.className = 'absolute top-3 left-3 z-20 px-1.5 py-0.5 rounded font-mono text-[8px] font-bold shadow bg-emerald-700 text-white';
+        }
+      }
+
+      const t = I18N[currentLang];
+      const info = item.details[currentLang];
+
+      document.getElementById('modal-code-badge').textContent = item.code;
+      document.getElementById('modal-title').textContent = item.title[currentLang];
+      document.getElementById('modal-subtitle').textContent = `${item.subtitle[currentLang]} · ${item.dateText[currentLang]}`;
+
+      let mediaHtml = '';
+
+      if (item.isCenterHub) {
+        // CV PROFILE MODAL WITH REAL PORTRAIT + GOOGLE DRIVE CV + EXPORT PDF
+        const featuredProjects = itemsState.filter(i => !i.isCenterHub);
+        mediaHtml = `
+          <div class="rounded-2xl border p-4 sm:p-5 space-y-4" style="border-color: var(--modal-border); background-color: var(--modal-panel);">
+            <div class="flex flex-col sm:flex-row items-center sm:items-start gap-4">
+              <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl overflow-hidden border-2 border-red-600/80 shadow-xl shrink-0 bg-neutral-900">
+                <img src="${item.avatarUrl}" alt="Nguyễn Quốc Bảo" class="w-full h-full object-cover object-top" onerror="this.onerror=null;this.src='https://placehold.co/280x280/1b2821/f5f5f4?text=NQB';" />
+              </div>
+              <div class="flex-1 text-center sm:text-left min-w-0">
+                <span class="inline-block px-2.5 py-0.5 rounded-full bg-red-600/15 text-red-500 font-mono text-[10px] font-bold uppercase tracking-wider">CURRICULUM VITAE</span>
+                <h3 class="font-chalk text-2xl sm:text-3xl font-bold mt-1">Nguyễn Quốc Bảo</h3>
+                <p class="font-mono text-xs sm:text-sm text-emerald-500 font-semibold">Video Editor &amp; Video Grapher · TP. Hồ Chí Minh</p>
+                <p class="text-xs sm:text-sm opacity-85 mt-2 leading-relaxed">${info.bio}</p>
+              </div>
+            </div>
+
+            <!-- Action Buttons: Google Drive CV, Local Summary Download, Print PDF -->
+            <div class="flex flex-wrap items-center gap-2 pt-2 border-t" style="border-color: var(--modal-border);">
+              <a href="${item.cvDriveUrl}" target="_blank" rel="noopener noreferrer" onclick="playSFX('link')" class="flex-1 sm:flex-none justify-center px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-mono text-xs font-bold shadow-lg flex items-center gap-2 transition active:scale-95">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="7 10 12 15 17 10"></polyline>
+                  <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                <span>${t.downloadCv} ↗</span>
+              </a>
+              <button onclick="downloadHtmlCv()" class="flex-1 sm:flex-none justify-center px-3.5 py-2.5 rounded-xl border hover:bg-emerald-600/15 font-mono text-xs font-bold flex items-center gap-1.5 transition active:scale-95" style="border-color: var(--modal-border);">
+                <span>⬇ ${t.downloadLocalCv}</span>
+              </button>
+              <button onclick="printCvAsPdf()" class="flex-1 sm:flex-none justify-center px-3.5 py-2.5 rounded-xl border hover:bg-red-600/10 font-mono text-xs font-bold flex items-center gap-1.5 transition active:scale-95" style="border-color: var(--modal-border);">
+                <span>🖨 ${t.printPdf}</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Embedded Google Drive CV Folder Preview -->
+          <div class="rounded-2xl border overflow-hidden" style="border-color: var(--modal-border); background-color: var(--modal-panel);">
+            <div class="px-4 py-2.5 border-b flex flex-wrap items-center justify-between gap-2" style="border-color: var(--modal-border);">
+              <span class="font-mono text-xs font-bold flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                ${t.drivePreviewTitle}
+              </span>
+              <a href="${item.cvDriveUrl}" target="_blank" rel="noopener noreferrer" class="font-mono text-[11px] text-red-500 hover:underline font-bold">Google Drive ↗</a>
+            </div>
+            <iframe
+              src="${item.cvDriveEmbedUrl}"
+              title="CV Google Drive Folder"
+              class="w-full h-[220px] sm:h-[260px] bg-white border-0"
+              loading="lazy"
+            ></iframe>
+            <p class="px-4 py-2 text-[11px] opacity-70">${t.drivePreviewHint}</p>
+          </div>
+
+          <!-- Quick Jump to Featured Projects -->
+          <div class="rounded-2xl border p-4" style="border-color: var(--modal-border); background-color: var(--modal-panel);">
+            <h4 class="font-mono text-xs font-bold uppercase tracking-wider text-red-500 mb-3">${t.cvProjectsTitle}</h4>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              ${featuredProjects.map(p => `
+                <button onclick="openCaseModal('${p.id}')" class="text-left p-3 rounded-xl border hover:border-red-500/70 transition flex items-center justify-between gap-2 group" style="border-color: var(--modal-border);">
+                  <div class="min-w-0">
+                    <p class="font-chalk text-base font-bold truncate group-hover:text-red-500 transition">${p.title[currentLang]}</p>
+                    <p class="font-mono text-[10px] opacity-70 truncate">${p.roleTags ? p.roleTags[currentLang].join(' · ') : p.subtitle[currentLang]}</p>
+                  </div>
+                  <span class="font-mono text-xs text-red-500 shrink-0 group-hover:translate-x-1 transition-transform">→</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      } else if (item.youtubeId) {
+        // YOUTUBE EMBEDDED PLAYER (+ OPTIONAL BTS/TRAILER TAB + STILLS GALLERY)
+        const startParam = item.youtubeStart ? `&start=${item.youtubeStart}` : '';
+        mediaHtml = `
+          ${item.awardHighlight ? `
+            <div class="p-3.5 rounded-xl bg-gradient-to-r from-amber-500/20 via-yellow-500/15 to-amber-500/10 border border-amber-400/40 flex items-start gap-3">
+              <span class="text-xl leading-none">🏆</span>
+              <p class="text-xs sm:text-sm font-semibold leading-snug">${item.awardHighlight[currentLang]}</p>
+            </div>
+          ` : ''}
+
+          <div class="rounded-2xl overflow-hidden border bg-black shadow-xl" style="border-color: var(--modal-border);">
+            <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-neutral-950 border-b border-white/10">
+              <div class="flex items-center gap-1.5">
+                <button id="yt-tab-main" onclick="switchYouTubeSource('${item.youtubeId}', ${item.youtubeStart || 0}, 'main')" class="px-3 py-1 rounded-lg bg-red-600 text-white font-mono text-[11px] font-bold transition">
+                  ▶ ${t.watchFilmTab}
+                </button>
+                ${item.btsYoutubeId ? `
+                  <button id="yt-tab-bts" onclick="switchYouTubeSource('${item.btsYoutubeId}', 0, 'bts')" class="px-3 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white font-mono text-[11px] font-semibold transition">
+                    🎬 ${t[item.btsLabelKey || 'watchBtsTab']}
+                  </button>
+                ` : ''}
+              </div>
+              <a href="${item.youtubeUrl}" target="_blank" rel="noopener noreferrer" class="font-mono text-[11px] text-amber-300 hover:underline font-semibold">
+                ${t.openOnYoutube}
+              </a>
+            </div>
+            <div class="relative w-full aspect-video bg-black">
+              <iframe
+                id="yt-player-iframe"
+                src="https://www.youtube.com/embed/${item.youtubeId}?rel=0&modestbranding=1${startParam}"
+                title="${item.title[currentLang]}"
+                class="w-full h-full border-0"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowfullscreen
+              ></iframe>
+            </div>
+          </div>
+
+          ${item.btsImages && item.btsImages.length ? `
+            <div class="space-y-2.5">
+              <p class="font-mono text-xs font-bold uppercase tracking-wider opacity-80">📷 ${t.btsGalleryTitle}</p>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                ${item.btsImages.map((img, i) => `
+                  <button onclick="openBtsLightbox('${item.id}', ${i})" class="group relative aspect-video rounded-xl overflow-hidden border bg-black text-left focus:outline-none hover:border-red-500 transition" style="border-color: var(--modal-border);">
+                    <img src="${img.url}" alt="${img.caption[currentLang]}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" onerror="this.onerror=null;this.src='${img.fallback || item.thumbnailUrl}';" />
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-80 group-hover:opacity-100 transition"></div>
+                    <span class="absolute bottom-1.5 inset-x-2 text-[10px] text-white font-medium line-clamp-1">${img.caption[currentLang]}</span>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
+        `;
+      } else if (item.tiktokVideos && item.tiktokVideos.length) {
+        // TIKTOK 3-CLIP SELECTOR + EMBEDDED VERTICAL PLAYER
+        const firstVid = item.tiktokVideos[0];
+        mediaHtml = `
+          <div class="space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-mono text-xs font-bold uppercase tracking-wider text-cyan-400">♪ @benatar.films · 3 Featured Clips</span>
+              <div class="flex flex-wrap items-center gap-2">
+                <button onclick="refreshTikTokThumbnails()" class="px-3 py-1.5 rounded-xl border hover:bg-current/10 font-mono text-[11px] font-semibold transition" style="border-color: var(--modal-border);">
+                  ↻ ${t.reloadThumbs}
+                </button>
+                <a href="${item.tiktokChannelUrl}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-mono text-[11px] font-bold transition">
+                  ${t.openTiktokChannel}
+                </a>
+              </div>
+            </div>
+
+            <!-- 3 Clickable Vertical Clip Thumbnails -->
+            <div class="grid grid-cols-3 gap-2.5 sm:gap-3.5">
+              ${item.tiktokVideos.map((v, idx) => `
+                <div id="tt-card-${v.id}" onclick="selectTikTokVideo('${v.id}')" class="group relative cursor-pointer rounded-xl overflow-hidden border-2 ${idx === 0 ? 'border-red-500 ring-2 ring-red-500/30' : 'border-white/15 hover:border-cyan-400/70'} bg-gradient-to-b ${v.accent} aspect-[9/14] flex flex-col items-center justify-center transition">
+                  <div data-tiktok-fallback="${v.id}" class="flex flex-col items-center text-center px-2 transition-opacity duration-300 ${v.thumbUrl ? 'opacity-0' : 'opacity-100'}">
+                    <span class="text-rose-400 text-xl">♪</span>
+                    <span class="font-mono text-xs font-bold text-white mt-1">CLIP #0${idx + 1}</span>
+                  </div>
+                  <img
+                    data-tiktok-thumb="${v.id}"
+                    referrerpolicy="no-referrer"
+                    ${v.thumbUrl ? `src="${v.thumbUrl}"` : ''}
+                    alt="${v.oembedTitle || v.title[currentLang]}"
+                    class="absolute inset-0 w-full h-full object-cover transition duration-300 group-hover:scale-105 ${v.thumbUrl ? 'opacity-100' : 'opacity-0'}"
+                    onload="handleTikTokImgLoad(this, '${v.id}')"
+                    onerror="handleTikTokImgError(this, '${v.id}')"
+                  />
+                  <div class="absolute inset-x-0 bottom-0 p-2 bg-gradient-to-t from-black/90 via-black/50 to-transparent">
+                    <p data-tiktok-title="${v.id}" class="text-[10px] sm:text-xs font-semibold text-white line-clamp-2">${v.oembedTitle || v.title[currentLang]}</p>
+                  </div>
+                  <button type="button" onclick="event.stopPropagation(); openCustomThumbPicker('${v.id}')" title="${t.customThumbTip}" class="absolute top-1.5 right-1.5 w-7 h-7 rounded-lg bg-black/70 hover:bg-red-600 text-white text-xs flex items-center justify-center border border-white/20 transition">
+                    📷
+                  </button>
+                </div>
+              `).join('')}
+            </div>
+
+            <!-- Embedded TikTok Player -->
+            <div class="rounded-2xl overflow-hidden border bg-black" style="border-color: var(--modal-border);">
+              <div class="px-3.5 py-2 bg-neutral-950 border-b border-white/10 flex items-center justify-between gap-2">
+                <span id="tt-now-playing" class="font-mono text-[11px] text-white/85 truncate">▶ ${firstVid.oembedTitle || firstVid.title[currentLang]}</span>
+                <a id="tt-direct-link" href="${firstVid.url}" target="_blank" rel="noopener noreferrer" class="font-mono text-[11px] text-cyan-400 hover:underline font-bold shrink-0">${t.openOnTiktok}</a>
+              </div>
+              <div class="flex justify-center p-2.5 sm:p-3 bg-black">
+                <iframe
+                  id="tiktok-embed-iframe"
+                  src="https://www.tiktok.com/embed/v2/${firstVid.id}"
+                  title="${firstVid.oembedTitle || firstVid.title[currentLang]}"
+                  class="w-full max-w-[340px] h-[470px] sm:h-[580px] rounded-xl border-0 bg-black"
+                  allow="encrypted-media;"
+                  allowfullscreen
+                ></iframe>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (item.facebookReelUrl) {
+        // FACEBOOK REEL EMBED + MULTI-TRACK TIMELINE ARCHITECTURE BREAKDOWN
+        const encodedFbUrl = encodeURIComponent(item.facebookReelUrl);
+        mediaHtml = `
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+            <!-- Left: Facebook Reel Embed -->
+            <div class="lg:col-span-5 rounded-2xl overflow-hidden border bg-black" style="border-color: var(--modal-border);">
+              <div class="px-3 py-2 bg-neutral-950 border-b border-white/10 flex items-center justify-between gap-2">
+                <span class="font-mono text-[11px] text-blue-400 font-bold">FB REEL · 9:16</span>
+                <a href="${item.facebookReelUrl}" target="_blank" rel="noopener noreferrer" class="font-mono text-[11px] text-white hover:text-blue-400 font-bold">${t.openOnFacebook}</a>
+              </div>
+              <div class="w-full flex justify-center p-2 bg-black">
+                <iframe
+                  id="fb-embed-iframe"
+                  src="https://www.facebook.com/plugins/video.php?href=${encodedFbUrl}&show_text=false&width=320"
+                  class="w-full max-w-[320px] h-[470px] sm:h-[568px] rounded-[10px] border-0 overflow-hidden"
+                  scrolling="no"
+                  frameborder="0"
+                  allowfullscreen="true"
+                  allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"
+                ></iframe>
+              </div>
+              <p class="px-3 py-2 text-[11px] text-center opacity-70 leading-snug text-white/80">${t.fbFallbackHint}</p>
+            </div>
+
+            <!-- Right: Event Timeline Track Architecture -->
+            <div class="lg:col-span-7 rounded-2xl border p-4 space-y-3" style="border-color: var(--modal-border); background-color: var(--modal-panel);">
+              <div class="flex items-center justify-between gap-2">
+                <h4 class="font-mono text-xs font-bold uppercase tracking-wider text-red-500">🎚 ${t.timelineBreakdownTitle}</h4>
+                <span class="font-mono text-[10px] px-2 py-0.5 rounded bg-emerald-600/15 text-emerald-500 font-bold">6 TRACKS</span>
+              </div>
+              <div class="space-y-2.5">
+                ${item.timelineTracks.map(tr => `
+                  <div class="p-3 rounded-xl border flex items-start gap-3" style="border-color: var(--modal-border);">
+                    <span class="px-2 py-1 rounded-lg font-mono text-[11px] font-extrabold text-neutral-950 shrink-0" style="background-color:${tr.color};">${tr.id}</span>
+                    <div class="min-w-0">
+                      <p class="font-semibold text-xs sm:text-sm">${tr.label[currentLang]}</p>
+                      <p class="text-[11px] sm:text-xs opacity-75 mt-0.5 leading-relaxed">${tr.desc[currentLang]}</p>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // Common Bottom Project Info & Role Details Section
+      const detailsHtml = `
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+          <div class="md:col-span-7 rounded-2xl border p-4 space-y-3" style="border-color: var(--modal-border); background-color: var(--modal-panel);">
+            <h4 class="font-mono text-xs font-bold uppercase tracking-wider text-red-500">${item.isCenterHub ? t.cvSkillsTitle : t.roleSectionTitle}</h4>
+            ${!item.isCenterHub ? `<p class="text-xs sm:text-sm leading-relaxed opacity-90">${info.bio}</p>` : ''}
+            <ul class="space-y-2 pt-1">
+              ${info.roles.map(r => `
+                <li class="flex items-start gap-2 text-xs sm:text-sm leading-relaxed">
+                  <span class="text-emerald-500 font-bold mt-0.5">✦</span>
+                  <span>${r}</span>
+                </li>
+              `).join('')}
+            </ul>
+          </div>
+
+          <div class="md:col-span-5 rounded-2xl border p-4 space-y-3" style="border-color: var(--modal-border); background-color: var(--modal-panel);">
+            <h4 class="font-mono text-xs font-bold uppercase tracking-wider text-red-500">${t.productionInfo}</h4>
+            <div class="space-y-2">
+              ${info.credits.map(c => `
+                <div class="flex flex-col border-b pb-1.5 last:border-b-0 last:pb-0" style="border-color: var(--modal-border);">
+                  <span class="font-mono text-[10px] uppercase opacity-60">${c.k}</span>
+                  <span class="text-xs sm:text-sm font-semibold">${c.v}</span>
+                </div>
+              `).join('')}
+            </div>
+            <div class="pt-2 border-t" style="border-color: var(--modal-border);">
+              <p class="font-mono text-[10px] uppercase opacity-60 mb-2">${t.toolsUsed}</p>
+              <div class="flex flex-wrap gap-1.5">
+                ${info.tools.map(tool => `<span class="px-2.5 py-1 rounded-lg bg-red-600/12 text-red-500 font-mono text-[10px] font-bold">${tool}</span>`).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('modal-body').innerHTML = mediaHtml + detailsHtml;
+      document.getElementById('case-modal').classList.add('open');
+    }
+
+    function closeCaseModal() {
+      document.getElementById('case-modal').classList.remove('open');
+      // Stop any playing iframe audio/video cleanly
+      setTimeout(() => {
+        if (!document.getElementById('case-modal').classList.contains('open')) {
+          document.getElementById('modal-body').innerHTML = '';
+        }
+      }, 260);
+      activeModalItemId = null;
+    }
+
+    function switchYouTubeSource(videoId, startSec, mode) {
+      playSFX('tick');
+      const iframe = document.getElementById('yt-player-iframe');
+      if (iframe) {
+        const startParam = startSec ? `&start=${startSec}` : '';
+        iframe.src = `https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0&modestbranding=1${startParam}`;
+      }
+      const mainBtn = document.getElementById('yt-tab-main');
+      const btsBtn = document.getElementById('yt-tab-bts');
+      if (mainBtn && btsBtn) {
+        if (mode === 'main') {
+          mainBtn.className = 'px-3 py-1 rounded-lg bg-red-600 text-white font-mono text-[11px] font-bold transition';
+          btsBtn.className = 'px-3 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white font-mono text-[11px] font-semibold transition';
+        } else {
+          btsBtn.className = 'px-3 py-1 rounded-lg bg-red-600 text-white font-mono text-[11px] font-bold transition';
+          mainBtn.className = 'px-3 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white font-mono text-[11px] font-semibold transition';
+        }
+      }
+    }
+
+    function selectTikTokVideo(videoId) {
+      const ttItem = itemsState.find(i => i.id === 'tiktok_benatar');
+      if (!ttItem || !ttItem.tiktokVideos) return;
+      const vid = ttItem.tiktokVideos.find(v => v.id === videoId);
+      if (!vid) return;
+
+      playSFX('tick');
+      ttItem.tiktokVideos.forEach(v => {
+        const card = document.getElementById(`tt-card-${v.id}`);
+        if (card) {
+          card.classList.toggle('border-red-500', v.id === videoId);
+          card.classList.toggle('ring-2', v.id === videoId);
+          card.classList.toggle('ring-red-500/30', v.id === videoId);
+          card.classList.toggle('border-white/15', v.id !== videoId);
+        }
+      });
+
+      const iframe = document.getElementById('tiktok-embed-iframe');
+      if (iframe) iframe.src = `https://www.tiktok.com/embed/v2/${vid.id}`;
+      const titleEl = document.getElementById('tt-now-playing');
+      if (titleEl) titleEl.textContent = `▶ ${vid.oembedTitle || vid.title[currentLang]}`;
+      const linkEl = document.getElementById('tt-direct-link');
+      if (linkEl) linkEl.href = vid.url;
+    }
+
+    /* ========================================================================
+       12. CV DOWNLOAD & PRINT / PDF EXPORT
+       ======================================================================== */
+    function buildPrintableCvHtml() {
+      const hub = itemsState.find(i => i.id === 'hub_profile');
+      const info = hub.details[currentLang];
+      const works = itemsState.filter(i => !i.isCenterHub);
+      return `<!DOCTYPE html>
+<html lang="${currentLang}">
+<head>
+  <meta charset="UTF-8" />
+  <title>CV - Nguyễn Quốc Bảo (Video Editor &amp; Video Grapher)</title>
+  <style>
+    body { font-family: Arial, Helvetica, sans-serif; color: #1b241f; max-width: 820px; margin: 28px auto; padding: 0 24px; line-height: 1.55; }
+    .header { display: flex; align-items: center; gap: 20px; border-bottom: 2px solid #b91c1c; padding-bottom: 18px; margin-bottom: 20px; }
+    .avatar { width: 96px; height: 96px; border-radius: 12px; object-fit: cover; object-position: top; border: 2px solid #b91c1c; }
+    h1 { margin: 0; font-size: 26px; }
+    .role { color: #b91c1c; font-weight: bold; margin: 4px 0; }
+    h2 { font-size: 14px; text-transform: uppercase; letter-spacing: 1px; color: #b91c1c; border-bottom: 1px solid #ddd; padding-bottom: 4px; margin-top: 22px; }
+    .proj { margin-bottom: 12px; }
+    .proj strong { font-size: 14px; }
+    .meta { font-size: 12px; color: #555; }
+    @media print { body { margin: 0; } }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <img class="avatar" src="${CV_AVATAR_URL}" alt="Nguyễn Quốc Bảo" />
+    <div>
+      <h1>Nguyễn Quốc Bảo</h1>
+      <div class="role">Video Editor &amp; Video Grapher</div>
+      <div class="meta">TP. Hồ Chí Minh · Gmail: quocbao291200@gmail.com · SĐT: 0356502101</div>
+      <div class="meta">Facebook: https://www.facebook.com · TikTok: @benatar.films</div>
+      <div class="meta">Google Drive CV: ${CV_DRIVE_URL}</div>
+    </div>
+  </div>
+  <h2>${currentLang === 'vi' ? 'Giới thiệu' : 'Profile Summary'}</h2>
+  <p>${info.bio}</p>
+  <h2>${currentLang === 'vi' ? 'Kỹ năng & Quy trình' : 'Core Skills & Workflow'}</h2>
+  <ul>${info.roles.map(r => `<li>${r}</li>`).join('')}</ul>
+  <p><strong>Tools:</strong> ${info.tools.join(' · ')}</p>
+  <h2>${currentLang === 'vi' ? 'Sản phẩm & Dự án tiêu biểu' : 'Featured Projects'}</h2>
+  ${works.map(w => `
+    <div class="proj">
+      <strong>${w.title[currentLang]}</strong> — <em>${w.roleTags ? w.roleTags[currentLang].join(', ') : ''}</em>
+      <div class="meta">${w.youtubeUrl || w.tiktokChannelUrl || w.facebookReelUrl || ''}</div>
+      <div>${w.details[currentLang].bio}</div>
+    </div>
+  `).join('')}
+</body>
+</html>`;
+    }
+
+    function downloadHtmlCv() {
+      playSFX('link');
+      const html = buildPrintableCvHtml();
+      const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'CV_Nguyen_Quoc_Bao_Video_Editor_Videographer.html';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(currentLang === 'vi' ? 'Đã tải bản tóm tắt CV về máy!' : 'CV summary downloaded!');
+    }
+
+    function printCvAsPdf() {
+      playSFX('tick');
+      const w = window.open('', '_blank', 'width=900,height=720');
+      if (!w) {
+        downloadHtmlCv();
+        return;
+      }
+      w.document.open();
+      w.document.write(buildPrintableCvHtml());
+      w.document.close();
+      w.focus();
+      setTimeout(() => { w.print(); }, 350);
+    }
+
+    /* ========================================================================
+       13. BTS PHOTO LIGHTBOX (WITH MOBILE SWIPE GESTURES)
+       ======================================================================== */
+    function openBtsLightbox(itemId, idx) {
+      const item = itemsState.find(i => i.id === itemId);
+      if (!item || !item.btsImages || !item.btsImages.length) return;
+      playSFX('tick');
+      lightboxImages = item.btsImages;
+      lightboxIndex = idx;
+      renderBtsLightbox();
+      document.getElementById('bts-lightbox').classList.add('open');
+    }
+
+    function renderBtsLightbox() {
+      if (!lightboxImages.length) return;
+      const cur = lightboxImages[lightboxIndex];
+      const imgEl = document.getElementById('lb-img');
+      imgEl.onerror = () => { imgEl.onerror = null; imgEl.src = cur.fallback || 'https://placehold.co/960x540/18181b/f5f5f4?text=Frame'; };
+      imgEl.src = cur.url;
+      document.getElementById('lb-caption').textContent = cur.caption[currentLang];
+      document.getElementById('lb-counter').textContent = `${lightboxIndex + 1} / ${lightboxImages.length}`;
+    }
+
+    function stepBtsLightbox(delta) {
+      if (!lightboxImages.length) return;
+      playSFX('tick');
+      lightboxIndex = (lightboxIndex + delta + lightboxImages.length) % lightboxImages.length;
+      renderBtsLightbox();
+    }
+
+    function closeBtsLightbox() {
+      document.getElementById('bts-lightbox').classList.remove('open');
+    }
+
+    (function initLightboxSwipe() {
+      const lb = document.getElementById('bts-lightbox');
+      if (!lb) return;
+      let swipeStartX = null;
+      lb.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) swipeStartX = e.touches[0].clientX;
+      }, { passive: true });
+      lb.addEventListener('touchend', (e) => {
+        if (swipeStartX === null || e.changedTouches.length !== 1) return;
+        const dx = e.changedTouches[0].clientX - swipeStartX;
+        swipeStartX = null;
+        if (Math.abs(dx) > 45) stepBtsLightbox(dx < 0 ? 1 : -1);
+      }, { passive: true });
+    })();
+
+    /* ========================================================================
+       14. GRID VIEW, CONTACT MODAL, LANGUAGE & THEME SWITCHERS
+       ======================================================================== */
+    function toggleViewMode() {
+      playSFX('tick');
+      isGridView = !isGridView;
+      document.getElementById('grid-view-overlay').classList.toggle('hidden', !isGridView);
+      document.getElementById('zoom-controls').classList.toggle('hidden', isGridView);
+      const ctaWrap = document.getElementById('bottom-cta-wrap');
+      if (ctaWrap) {
+        ctaWrap.classList.toggle('mx-auto', isGridView);
+        ctaWrap.classList.toggle('ml-auto', !isGridView);
+      }
+      document.getElementById('label-view-mode').textContent = isGridView ? I18N[currentLang].boardView : I18N[currentLang].gridView;
+      if (isGridView) renderGridView();
+    }
+
+    function renderGridView() {
+      const t = I18N[currentLang];
+      const filters = [
+        { id: 'all', label: t.allFilter },
+        { id: 'film', label: t.filterFilm },
+        { id: 'commercial', label: t.filterCommercial },
+        { id: 'profile', label: t.filterProfile }
+      ];
+      document.getElementById('grid-filters').innerHTML = filters.map(f => `
+        <button onclick="activeGridFilter='${f.id}'; playSFX('tick'); renderGridView();" class="px-3.5 py-1.5 rounded-full font-mono text-xs font-bold transition ${activeGridFilter === f.id ? 'bg-red-600 text-white shadow-lg' : 'border hover:bg-red-600/15 opacity-80 hover:opacity-100'}" style="${activeGridFilter === f.id ? '' : 'border-color: var(--grid-card-border);'}">
+          ${f.label}
+        </button>
+      `).join('');
+
+      const list = activeGridFilter === 'all' ? itemsState : itemsState.filter(i => i.category === activeGridFilter);
+      document.getElementById('grid-cards-container').innerHTML = list.map(item => `
+        <div onclick="openCaseModal('${item.id}')" class="grid-project-card group cursor-pointer rounded-2xl p-3.5 sm:p-4 border hover:border-red-500/70 transition-all duration-200 hover:-translate-y-1 shadow-xl flex flex-col justify-between gap-3">
+          <div>
+            ${item.isCenterHub && item.avatarUrl ? `
+              <div class="relative w-full aspect-video rounded-xl overflow-hidden mb-3 bg-neutral-900 border border-white/10">
+                <img src="${item.avatarUrl}" alt="${item.title[currentLang]}" class="w-full h-full object-cover object-top group-hover:scale-105 transition duration-300" onerror="this.onerror=null;this.src='https://placehold.co/640x360/1c1917/f5f5f4?text=CV';" />
+                <span class="absolute top-2 left-2 px-2 py-0.5 rounded bg-red-600 text-white font-mono text-[9px] font-extrabold shadow">CURRICULUM VITAE</span>
+                <span class="absolute bottom-2 right-2 px-2 py-0.5 rounded bg-black/75 text-emerald-300 font-mono text-[10px] font-bold">Google Drive CV</span>
+              </div>
+            ` : item.thumbnailUrl ? `
+              <div class="relative w-full aspect-video rounded-xl overflow-hidden mb-3 bg-black border border-white/10">
+                <img src="${item.thumbnailUrl}" alt="${item.title[currentLang]}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" onerror="this.onerror=null;this.src='${item.thumbnailFallback || 'https://placehold.co/640x360/1c1917/f5f5f4?text=Video'}';" />
+                ${item.awardBadge ? `<span class="absolute top-2 left-2 px-2 py-0.5 rounded bg-gradient-to-r from-amber-500 to-yellow-400 text-neutral-950 font-mono text-[9px] font-extrabold shadow">${item.awardBadge[currentLang]}</span>` : ''}
+                <span class="absolute bottom-2 right-2 px-1.5 py-0.5 rounded bg-black/75 text-white font-mono text-[10px] font-bold">${item.duration}</span>
+              </div>
+            ` : item.tiktokVideos && item.tiktokVideos.length ? `
+              <div class="relative w-full aspect-video rounded-xl overflow-hidden mb-3 bg-[#06090e] border border-white/10 p-1.5 grid grid-cols-3 gap-1.5">
+                ${item.tiktokVideos.map((v, idx) => `
+                  <div class="relative rounded-lg overflow-hidden bg-gradient-to-b ${v.accent} border border-white/10 flex items-center justify-center">
+                    <span data-tiktok-fallback="${v.id}" class="font-mono text-[10px] font-bold text-white/80 transition-opacity duration-300 ${v.thumbUrl ? 'opacity-0' : 'opacity-100'}">♪ #0${idx + 1}</span>
+                    <img
+                      data-tiktok-thumb="${v.id}"
+                      referrerpolicy="no-referrer"
+                      ${v.thumbUrl ? `src="${v.thumbUrl}"` : ''}
+                      alt="${v.oembedTitle || v.title[currentLang]}"
+                      class="absolute inset-0 w-full h-full object-cover transition duration-300 group-hover:scale-105 ${v.thumbUrl ? 'opacity-100' : 'opacity-0'}"
+                      onload="handleTikTokImgLoad(this, '${v.id}')"
+                      onerror="handleTikTokImgError(this, '${v.id}')"
+                    />
+                  </div>
+                `).join('')}
+                <span class="absolute bottom-2 right-2 px-1.5 py-0.5 rounded bg-black/80 text-cyan-300 font-mono text-[9px] font-bold">@benatar.films</span>
+              </div>
+            ` : `
+              <div class="relative w-full aspect-video rounded-xl overflow-hidden mb-3 bg-[#090d16] border border-white/10">
+                ${buildPolaroidArtwork(item)}
+              </div>
+            `}
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="px-2 py-0.5 rounded bg-red-600/15 text-red-500 font-mono text-[11px] font-bold">${item.code}</span>
+              <span class="font-hand text-sm opacity-75">${item.dateText[currentLang]}</span>
+            </div>
+            <h3 class="font-chalk text-lg font-bold group-hover:text-red-500 transition">${item.title[currentLang]}</h3>
+            <p class="font-mono text-[11px] opacity-65 mt-0.5">${item.subtitle[currentLang]}</p>
+            <p class="text-xs opacity-80 mt-2.5 line-clamp-3 leading-relaxed">${item.details[currentLang].bio}</p>
+          </div>
+          <div class="pt-3 border-t flex items-center justify-between font-mono text-[11px] text-red-500 font-bold" style="border-color: var(--grid-card-border);">
+            <span>${item.duration || 'CV / Drive'}</span>
+            <span class="group-hover:translate-x-1 transition-transform">${item.isCenterHub ? t.openProfileHint : t.clickToPlay} →</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function openContactModal() {
+      playSFX('open');
+      document.getElementById('contact-modal').classList.add('open');
+    }
+
+    function closeContactModal() {
+      document.getElementById('contact-modal').classList.remove('open');
+    }
+
+    function copyToClipboard(text) {
+      playSFX('tick');
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (e) { /* ignore */ }
+      document.body.removeChild(ta);
+      showToast(I18N[currentLang].toastCopied);
+    }
+
+    function toggleSound() {
+      isSoundOn = !isSoundOn;
+      document.getElementById('icon-sound-on').classList.toggle('hidden', !isSoundOn);
+      document.getElementById('icon-sound-off').classList.toggle('hidden', isSoundOn);
+      if (isSoundOn) playSFX('tick');
+    }
+
+    function toggleTheme() {
+      playSFX('tick');
+      isLightTheme = !isLightTheme;
+      document.documentElement.classList.toggle('light-theme', isLightTheme);
+      document.getElementById('icon-sun').classList.toggle('hidden', isLightTheme);
+      document.getElementById('icon-moon').classList.toggle('hidden', !isLightTheme);
+      document.getElementById('label-theme').textContent = isLightTheme ? I18N[currentLang].themeDark : I18N[currentLang].themeLight;
+    }
+
+    function toggleLanguage() {
+      playSFX('tick');
+      currentLang = currentLang === 'vi' ? 'en' : 'vi';
+      document.documentElement.lang = currentLang;
+      document.getElementById('lang-vi').className = currentLang === 'vi' ? 'text-red-500' : 'opacity-60';
+      document.getElementById('lang-en').className = currentLang === 'en' ? 'text-red-500' : 'opacity-60';
+      applyTranslations();
+      renderChalkCaptions();
+      renderBoardItems();
+      if (isGridView) renderGridView();
+      if (activeModalItemId && document.getElementById('case-modal').classList.contains('open')) {
+        openCaseModal(activeModalItemId);
+      }
+    }
+
+    function applyTranslations() {
+      const t = I18N[currentLang];
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (t[key]) el.textContent = t[key];
+      });
+      document.getElementById('label-theme').textContent = isLightTheme ? t.themeDark : t.themeLight;
+      document.getElementById('label-view-mode').textContent = isGridView ? t.boardView : t.gridView;
+    }
+
+    function updateCounters() {
+      const text = `${viewedItems.size}/${itemsState.length}`;
+      const desktopEl = document.getElementById('hud-viewed-count');
+      if (desktopEl) desktopEl.textContent = text;
+      const mobileEl = document.getElementById('hud-viewed-mobile');
+      if (mobileEl) mobileEl.textContent = text;
+    }
+
+    /* ========================================================================
+       15. KEYBOARD SHORTCUTS, RESIZE & INITIALIZATION
+       ======================================================================== */
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeBtsLightbox();
+        cancelPinLink();
+        closeCaseModal();
+        closeContactModal();
+      }
+      if (document.getElementById('bts-lightbox').classList.contains('open')) {
+        if (e.key === 'ArrowRight') stepBtsLightbox(1);
+        if (e.key === 'ArrowLeft') stepBtsLightbox(-1);
+      }
+    });
+
+    let resizeTimer;
+    function handleViewportResize() {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        if (!isGridView) fitBoardToScreen(true);
+      }, 180);
+    }
+    window.addEventListener('resize', handleViewportResize);
+    window.addEventListener('orientationchange', handleViewportResize);
+
+    window.addEventListener('load', () => {
+      loadSavedTikTokThumbs();
+      applyTranslations();
+      renderChalkCaptions();
+      renderBoardItems();
+      updateCounters();
+      fitBoardToScreen(false);
+      hydrateExternalMetadata(false);
+    });
+  </script>
+</body>
+</html>
